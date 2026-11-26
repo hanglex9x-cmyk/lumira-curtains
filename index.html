@@ -307,6 +307,29 @@
         #print-area{display:block !important}
         #print-area .doc-paper{padding:4mm 2mm;width:100%}
       }
+      /* ---------- Phiếu ĐƠN ĐẶT HÀNG (mẫu của xưởng, khổ A4 ngang) ---------- */
+      .of-paper{background:#fff;color:#111;font-family:"Times New Roman",Times,serif;padding:18px 20px;width:100%}
+      .of-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+      .of-co{font-size:14px;line-height:1.45}
+      .of-co .nm{font-weight:700;font-size:15px}
+      .of-logo{height:74px;width:auto}
+      .of-title{text-align:center;font-size:23px;font-weight:800;letter-spacing:.5px;margin:8px 0 12px}
+      .of-cust{font-size:14px;line-height:1.5;margin-bottom:8px}
+      .of-tbl{width:100%;border-collapse:collapse;font-size:13px}
+      .of-tbl th,.of-tbl td{border:1px solid #111;padding:6px 7px;vertical-align:middle}
+      .of-tbl th{text-align:center;font-weight:700}
+      .of-tbl .c{text-align:center}
+      .of-tbl .r{text-align:right}
+      .of-tbl .num{font-variant-numeric:tabular-nums}
+      .of-color-img{display:block;max-width:120px;max-height:84px;margin:0 auto 4px;border:1px solid #ccc}
+      .of-total-lbl{text-align:center;font-weight:800;font-size:14.5px}
+      .of-total-val{background:#FFFF00;font-weight:800;text-align:right;font-size:14.5px}
+      .of-words{font-weight:400;font-size:12.5px;margin-top:3px}
+      @page ofpage{size:A4 landscape;margin:7mm}
+      @media print{
+        #print-area .of-paper{page:ofpage;padding:2mm;width:100%}
+        .of-total-val{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      }
       /* ---------- Kết nối MISA meInvoice ---------- */
       .misa-mark{width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#0B1F4D;color:#E9CE7A;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}
       .flow-step{display:flex;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line2)}
@@ -841,6 +864,7 @@ function orderModal(o){
     + '<button class="btn small" data-act="order-doc" data-kind="quote" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In báo giá A5</button>'
     + '<button class="btn small" data-act="order-doc" data-kind="invoice" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' Xuất hóa đơn PDF</button>'
     + '<button class="btn small" data-act="order-doc" data-kind="invoice" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In hóa đơn A5</button>'
+    + '<button class="btn small" data-act="order-form-doc" data-id="' + o.id + '">' + ICONS.print + ' In phiếu ĐƠN ĐẶT HÀNG</button>'
     + '</div></div>';
   h += '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:18px">';
   var idx = ORDER_FLOW.indexOf(o.status);
@@ -880,6 +904,8 @@ function orderEditModal(o){
     + '<div class="fld"><label>Số lượng phụ kiện</label><input class="inp" id="e-accqty" type="number" min="0" step="0.5" value="' + ia.qty + '"/></div>'
     + '<div class="fld"><label>Đã thu (đ)</label><input class="inp" id="e-collected" type="number" min="0" step="1000" value="' + o.collected + '"/></div>'
     + '<div class="fld"><label>Trạng thái</label><select class="sel" id="e-status">' + ORDER_FLOW.map(function(s){ return '<option' + (o.status===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
+    + '<div class="fld"><label>Màu sắc vải</label><input class="inp" id="e-color" value="' + esc(o.color||"") + '" placeholder="VD: màu ghi nhạt"/></div>'
+    + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="e-colorimg" type="file" accept="image/*"/><div id="e-colorimg-prev" style="margin-top:6px">' + (o.colorImg ? '<img src="' + o.colorImg + '" style="max-width:110px;max-height:74px;border:1px solid var(--line);border-radius:8px"/>' : '') + '</div><button class="btn small ghost" data-act="colorimg-clear" data-id="e" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
     + '<div class="fld" style="grid-column:1/-1"><label>Ghi chú</label><input class="inp" id="e-note" value="' + esc(o.note||"") + '" placeholder="Màu vải, vị trí lắp…"/></div>'
     + '</div>';
   h += '<p class="small" id="e-total" style="margin:13px 0 0;font-weight:700"></p>';
@@ -894,6 +920,7 @@ function orderPrintModal(o){
     + '<button class="btn" data-act="order-doc" data-kind="quote" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' Xuất báo giá PDF</button>'
     + '<button class="btn" data-act="order-doc" data-kind="invoice" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In hóa đơn A5</button>'
     + '<button class="btn" data-act="order-doc" data-kind="invoice" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' Xuất hóa đơn PDF</button>'
+    + '<button class="btn" data-act="order-form-doc" data-id="' + o.id + '">' + ICONS.print + ' In phiếu ĐƠN ĐẶT HÀNG (A4)</button>'
     + '</div>';
   h += '<div style="margin-top:15px"><button class="btn ghost" data-act="close-modal">Đóng</button></div>';
   return h;
@@ -908,6 +935,7 @@ function orderDeleteModal(o){
 
 /* ================= TẠO ĐƠN / BÁO GIÁ ================= */
 function viewOrderNew(){
+  CREATE_COLOR_IMG = "";
   var pt = state.preType; state.preType = null;
   var h = head("Tạo đơn / Báo giá mới", "Giá tính theo kích thước: diện tích (ngang × cao × số bộ) × đơn giá/m² của loại rèm, cộng phụ kiện nếu có. Khách đặt cọc bao nhiêu thì nhập số tiền cọc bấy nhiêu — không cố định tỷ lệ. Ngay tại đây cũng xuất được báo giá & hóa đơn PDF hoặc in khổ A5.", true);
   h += '<div class="grid" style="grid-template-columns:1.25fr .85fr;gap:16px;align-items:start"><div class="card card-pad">';
@@ -922,6 +950,8 @@ function viewOrderNew(){
     + '<div class="fld"><label>Phụ kiện thêm</label><select class="sel" id="f-acc">' + ACCESSORIES.map(function(a){ return '<option value="' + a.id + '">' + a.name + (a.price ? ' — ' + fmt(a.price) + '/' + a.unit : '') + '</option>'; }).join("") + '</select></div>'
     + '<div class="fld"><label>Số lượng phụ kiện</label><input class="inp" id="f-accqty" type="number" min="0" step="0.5" placeholder="0"/><div class="hint">Tính theo m dài (thanh ray) hoặc số bộ (động cơ).</div></div>'
     + '<div class="fld"><label>Ghi chú</label><input class="inp" id="f-note" placeholder="Màu vải, vị trí lắp…"/></div>'
+    + '<div class="fld"><label>Màu sắc vải</label><input class="inp" id="f-color" placeholder="VD: màu ghi nhạt"/></div>'
+    + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="f-colorimg" type="file" accept="image/*"/><div id="f-colorimg-prev" style="margin-top:6px"></div><button class="btn small ghost" data-act="colorimg-clear" data-id="f" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
     + '</div>';
   h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="number" min="0" step="1000" placeholder="0"/><div class="hint">Khách cọc bao nhiêu nhập bấy nhiêu — không cố định %. Cọc lớn hơn 0: đơn chuyển sang “Đã cọc” và tự tạo lệnh sản xuất. Để 0 nếu khách chưa cọc.</div></div>';
   h += '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button class="btn primary" data-act="create-order">' + ICONS.check + ' Tạo đơn hàng</button><button class="btn" data-act="go" data-id="orders">Xem danh sách đơn</button></div>';
@@ -1008,7 +1038,7 @@ function formDocOrder(){
 function orderDocOrder(o){
   var c = cust(o.cust);
   return { id: o.id, custName: c.name, custPhone: c.phone, custAddr: c.addr, type: o.type, w: o.w, h: o.h, qty: o.qty,
-    area: o.area, acc: o.acc, accAmt: o.accAmt, total: o.total, collected: o.collected, date: o.date, install: o.install, note: o.note, valid: true };
+    area: o.area, acc: o.acc, accAmt: o.accAmt, total: o.total, collected: o.collected, date: o.date, install: o.install, note: o.note, color: o.color||"", colorImg: o.colorImg||"", valid: true };
 }
 function docHTML(o, kind){
   var isQ = kind==="quote";
@@ -1610,7 +1640,7 @@ document.addEventListener("click", function(ev){
   else if (act==="go"){ go(id); }
   else if (act==="close-modal"){ closeModal(); }
   else if (act==="order-detail"){ var o = orderById(id); if (o) openModal(orderModal(o)); }
-  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ openModal(orderEditModal(oe)); bindOrderEdit(); } }
+  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; openModal(orderEditModal(oe)); bindOrderEdit(); } }
   else if (act==="order-edit-save"){
     var osv = orderById(id); if (!osv) return;
     var er = calcEdit();
@@ -1624,7 +1654,7 @@ document.addEventListener("click", function(ev){
     var newNote = document.getElementById("e-note").value.trim();
     var accStrE = er.accAmt>0 ? (er.acc.name + " × " + fmtN(er.accQty) + " " + er.acc.unit) : "";
     var custE = cust(custSelE);
-    apiPost("saveorder", {order:{MaDon:osv.id, NgayTao:osv.date, MaKH:custSelE, TenKH:custE.name, SDT:custE.phone, LoaiRem:TYPES[er.type].name, NgangM:er.w, CaoM:er.h, SoBo:er.qty, PhuKien:accStrE, ThanhTien:er.total, DaThu:newCollected, TrangThai:newStatus, NgayHenLap:newInstall, GhiChu:newNote}})
+    apiPost("saveorder", {order:{MaDon:osv.id, NgayTao:osv.date, MaKH:custSelE, TenKH:custE.name, SDT:custE.phone, LoaiRem:TYPES[er.type].name, NgangM:er.w, CaoM:er.h, SoBo:er.qty, PhuKien:accStrE, ThanhTien:er.total, DaThu:newCollected, TrangThai:newStatus, NgayHenLap:newInstall, GhiChu:newNote, MauSac:(document.getElementById("e-color") ? document.getElementById("e-color").value.trim() : (osv.color||"")), AnhMau:EDIT_COLOR_IMG || ""}})
     .then(function(res){
       if (!apiOk(res, "lưu đơn")) return;
       var postsE = [];
@@ -1641,6 +1671,7 @@ document.addEventListener("click", function(ev){
         osv.cust = custSelE; osv.type = er.type; osv.w = er.w; osv.h = er.h; osv.qty = er.qty; osv.area = er.area;
         osv.acc = accStrE; osv.accAmt = er.accAmt; osv.total = er.total; osv.collected = newCollected;
         osv.status = newStatus; osv.install = newInstall; osv.note = newNote;
+        osv.color = document.getElementById("e-color") ? document.getElementById("e-color").value.trim() : (osv.color||""); osv.colorImg = EDIT_COLOR_IMG || "";
         var prL = prodOf(osv.id); if (prL) prL.deadline = newInstall;
         if (newStatus!=="Báo giá" && !prL){ DB.prod.unshift({id:"LSX-" + String(DB.prod.length+1).padStart(2,"0"), order:osv.id, stage:0, fabric:TYPES[osv.type].name + " — theo định mức đơn " + osv.id, deadline:newInstall}); }
         if (newStatus==="Hoàn thành"){ var prL2 = prodOf(osv.id); if (prL2) prL2.stage = 6; }
@@ -1761,13 +1792,13 @@ document.addEventListener("click", function(ev){
     var accName = r.accAmt>0 ? (r.acc.name + " × " + fmtN(r.accQty) + " " + r.acc.unit) : "";
     var finishCreate = function(custId){
       var cObj = cust(custId);
-      apiPost("saveorder", {order:{MaDon:"", NgayTao:todayStr(), MaKH:custId, TenKH:cObj.name, SDT:cObj.phone, LoaiRem:TYPES[r.type].name, NgangM:r.w, CaoM:r.h, SoBo:r.qty, PhuKien:accName, ThanhTien:r.total, DaThu:0, TrangThai:(dep ? "Đã cọc" : "Báo giá"), NgayHenLap:installD, GhiChu:noteD}})
+      apiPost("saveorder", {order:{MaDon:"", NgayTao:todayStr(), MaKH:custId, TenKH:cObj.name, SDT:cObj.phone, LoaiRem:TYPES[r.type].name, NgangM:r.w, CaoM:r.h, SoBo:r.qty, PhuKien:accName, ThanhTien:r.total, DaThu:0, TrangThai:(dep ? "Đã cọc" : "Báo giá"), NgayHenLap:installD, GhiChu:noteD, MauSac:(document.getElementById("f-color") ? document.getElementById("f-color").value.trim() : ""), AnhMau:CREATE_COLOR_IMG || ""}})
       .then(function(res){
         if (!apiOk(res, "tạo đơn")) return;
         var oid = res.id;
         var no = {id:oid, cust:custId, type:r.type, w:r.w, h:r.h, qty:r.qty, area:r.area, acc:accName, accAmt:r.accAmt, total:r.total,
                   collected:depAmt, status:(dep ? "Đã cọc" : "Báo giá"),
-                  date:todayStr(), install:installD, note:noteD};
+                  date:todayStr(), install:installD, note:noteD, color:(document.getElementById("f-color") ? document.getElementById("f-color").value.trim() : ""), colorImg:CREATE_COLOR_IMG || ""};
         DB.orders.unshift(no);
         var after = function(){
           toast("Đã tạo đơn " + oid + " — " + fmt(r.total) + (dep ? " · đã thu cọc " + fmt(depAmt) + " & tạo lệnh sản xuất" : " · đang ở trạng thái Báo giá"));
@@ -1810,6 +1841,13 @@ document.addEventListener("click", function(ev){
   }
   else if (act==="doc-pdf-now"){ if (DOCCTX) exportDocPDF(DOCCTX.o, DOCCTX.kind); }
   else if (act==="doc-print-now"){ if (DOCCTX) printDoc(DOCCTX.o, DOCCTX.kind); }
+  else if (act==="order-form-doc"){ var ofd = orderById(id); if (ofd) openOrderFormPreview(orderDocOrder(ofd)); }
+  else if (act==="oform-print-now"){ printOrderFormNow(); }
+  else if (act==="oform-pdf-now"){ if (DOCCTX) exportOrderFormPDF(DOCCTX.o); }
+  else if (act==="colorimg-clear"){
+    if (id==="e"){ EDIT_COLOR_IMG = ""; var pe2=document.getElementById("e-colorimg-prev"); if (pe2) pe2.innerHTML=""; var ie2=document.getElementById("e-colorimg"); if (ie2) ie2.value=""; }
+    else { CREATE_COLOR_IMG = ""; var pf2=document.getElementById("f-colorimg-prev"); if (pf2) pf2.innerHTML=""; var if3=document.getElementById("f-colorimg"); if (if3) if3.value=""; }
+  }
   else if (act==="close-print-stage"){ var stg = document.getElementById("pdf-stage"); stg.classList.remove("on"); stg.innerHTML = ""; }
   else if (act==="order-with"){ state.preType = id; go("order-new"); }
   else if (act==="accent"){
@@ -1849,6 +1887,103 @@ document.addEventListener("click", function(ev){
   else if (act==="misa-view"){ var om = orderById(id); if (om) openDocPreview(orderDocOrder(om), "invoice"); }
   else if (act==="reset"){ if (API_CONNECTED){ loadFromAPI(true); } else { toast("Chưa kết nối dữ liệu — kiểm tra API_URL"); } }
 });
+
+/* ================= PHIẾU ĐƠN ĐẶT HÀNG (mẫu của xưởng) ================= */
+var CREATE_COLOR_IMG = "", EDIT_COLOR_IMG = "";
+function fmtPlain(n){ return Math.round(Number(n)||0).toLocaleString("vi-VN"); }
+function compressColorImg(file, cb){
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    URL.revokeObjectURL(url);
+    function shot(dim, q){
+      var sc = Math.min(1, dim/Math.max(img.width||1, img.height||1));
+      var cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(img.width*sc)); cv.height = Math.max(1, Math.round(img.height*sc));
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL("image/jpeg", q);
+    }
+    var out = shot(360, 0.72);
+    if (out.length > 46000) out = shot(260, 0.6);
+    if (out.length > 49000){ toast("Ảnh mẫu vải quá nặng — chọn ảnh khác nhẹ hơn giúp em."); cb(""); return; }
+    cb(out);
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); toast("Không đọc được file ảnh mẫu vải."); cb(""); };
+  img.src = url;
+}
+document.addEventListener("change", function(ev){
+  var t = ev.target;
+  if (!t || (t.id!=="f-colorimg" && t.id!=="e-colorimg")) return;
+  var file = t.files && t.files[0];
+  if (!file) return;
+  compressColorImg(file, function(out){
+    var prev = document.getElementById(t.id==="f-colorimg" ? "f-colorimg-prev" : "e-colorimg-prev");
+    if (t.id==="f-colorimg") CREATE_COLOR_IMG = out; else EDIT_COLOR_IMG = out;
+    if (prev) prev.innerHTML = out ? '<img src="' + out + '" style="max-width:110px;max-height:74px;border:1px solid var(--line);border-radius:8px"/>' : "";
+  });
+});
+function orderFormHTML(o){
+  var t = TYPES[o.type] || {name: String(o.type||""), price: 0};
+  var fabricAmt = Math.max(0, o.total - (o.accAmt||0));
+  var area = Number(o.area)||0;
+  var unitPrice = area>0 ? Math.round(fabricAmt/area) : (t.price||0);
+  var logoEl = document.querySelector(".brand-mark img");
+  var logo = logoEl ? logoEl.src : "";
+  var h = '<div class="doc-paper of-paper">';
+  h += '<div class="of-head"><div class="of-co"><div class="nm">Công ty TNHH Giải Pháp 6S Việt Nam</div><div>Xưởng Rèm Lumira</div><div>Địa chỉ: 73 Phú Mỹ, Xã Quảng Oai, Thành phố Hà Nội</div></div>'
+    + (logo ? '<img class="of-logo" src="' + logo + '"/>' : '') + '</div>';
+  h += '<div class="of-title">ĐƠN ĐẶT HÀNG</div>';
+  h += '<div class="of-cust"><div><b>Tên khách hàng: ' + esc(o.custName||"") + (o.custPhone ? ' - ' + esc(o.custPhone) : '') + '</b></div>'
+    + '<div>Địa chỉ: ' + esc(o.custAddr || "—") + '</div></div>';
+  h += '<table class="of-tbl"><thead><tr>'
+    + '<th style="width:34px">STT</th><th>TÊN VẬT TƯ/ HÀNG</th><th style="width:132px">MÀU SẮC</th><th style="width:52px">SỐ LƯỢNG</th><th style="width:56px">RỘNG (M)</th><th style="width:56px">CAO (M)</th><th style="width:78px">TỔNG DIỆN TÍCH (M2)</th><th style="width:78px">ĐƠN GIÁ/M2</th><th style="width:94px">THÀNH TIỀN</th><th>GHI CHÚ</th></tr></thead><tbody>';
+  h += '<tr><td class="c">1</td><td>' + esc(t.name) + '</td>'
+    + '<td class="c">' + (o.colorImg ? '<img class="of-color-img" src="' + o.colorImg + '"/>' : '') + esc(o.color||"") + '</td>'
+    + '<td class="c num">' + fmtN(o.qty) + '</td><td class="c num">' + fmtN(o.w) + '</td><td class="c num">' + fmtN(o.h) + '</td>'
+    + '<td class="c num">' + fmtN(area) + '</td><td class="r num">' + fmtPlain(unitPrice) + '</td><td class="r num">' + fmtPlain(fabricAmt) + '</td>'
+    + '<td>' + esc(o.note||"") + '</td></tr>';
+  if (o.accAmt>0){
+    h += '<tr><td class="c">2</td><td>Phụ kiện — ' + esc(o.acc||"") + '</td><td></td><td class="c">—</td><td class="c">—</td><td class="c">—</td><td class="c">—</td><td class="r">—</td><td class="r num">' + fmtPlain(o.accAmt) + '</td><td></td></tr>';
+  }
+  h += '<tr><td colspan="8" class="of-total-lbl">TỔNG ĐƠN HÀNG<div class="of-words">Bằng chữ: ' + esc(soTienBangChu(o.total)) + '</div></td>'
+    + '<td class="of-total-val num">' + fmtPlain(o.total) + '</td>'
+    + '<td>' + (o.install ? 'Ngày hẹn lắp đặt: ' + esc(o.install) : '') + '</td></tr>';
+  h += '</tbody></table>';
+  h += '</div>';
+  return h;
+}
+function openOrderFormPreview(o){
+  DOCCTX = {o: o, kind: "orderform"};
+  openModal('<h3>Phiếu ĐƠN ĐẶT HÀNG ' + o.id + ' — khổ A4 ngang</h3>'
+    + '<p class="sub" style="margin:0 0 12px">' + esc(o.custName) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> — kiểm tra nội dung bên dưới rồi in hoặc tải PDF gửi khách.</p>'
+    + '<div class="doc-preview">' + orderFormHTML(o) + '</div>'
+    + '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
+    + '<button class="btn primary" data-act="oform-print-now">' + ICONS.print + ' In phiếu A4</button>'
+    + '<button class="btn" data-act="oform-pdf-now">' + ICONS.file + ' Tải file PDF</button>'
+    + '<button class="btn ghost" data-act="close-modal">Đóng</button></div>'
+    + '<p class="tiny muted" style="margin:10px 0 0">Khi in chọn khổ A4, hướng Ngang (Landscape). Tải PDF là cách tiện nhất để gửi khách qua Zalo.</p>');
+}
+function printOrderFormNow(){
+  if (!DOCCTX || !DOCCTX.o) return;
+  document.getElementById("print-area").innerHTML = orderFormHTML(DOCCTX.o);
+  setTimeout(function(){ window.print(); }, 80);
+}
+function exportOrderFormPDF(o){
+  if (typeof html2pdf === "undefined"){ toast("Chưa tải được thư viện PDF — hãy dùng nút In phiếu rồi chọn Lưu thành PDF."); return; }
+  var stage = document.getElementById("pdf-stage");
+  stage.innerHTML = '<div class="pdf-loading">Đang tạo file PDF…</div>' + orderFormHTML(o);
+  stage.classList.add("on");
+  var paper = stage.querySelector(".of-paper");
+  function done(msg){ stage.classList.remove("on"); stage.innerHTML = ""; toast(msg); }
+  setTimeout(function(){
+    html2pdf().set({ margin: 0, filename: "Don-dat-hang-" + o.id + "-A4.pdf", image: {type: "jpeg", quality: 0.96},
+      html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false},
+      jsPDF: {unit: "mm", format: "a4", orientation: "landscape"} })
+      .from(paper).save()
+      .then(function(){ done("Đã tải xuống Don-dat-hang-" + o.id + "-A4.pdf"); })
+      .catch(function(){ done("Tạo PDF chưa được — thử In phiếu rồi chọn Lưu thành PDF."); });
+  }, 120);
+}
 
 document.getElementById("btn-menu").addEventListener("click", function(){
   document.getElementById("sidebar").classList.add("open");
@@ -1934,7 +2069,7 @@ function orderToSheet(o, ov){
   var base = { MaDon:o.id, NgayTao:o.date, MaKH:o.cust, TenKH:c.name, SDT:c.phone,
     LoaiRem:(TYPES[o.type] ? TYPES[o.type].name : o.type), NgangM:o.w, CaoM:o.h, SoBo:o.qty,
     PhuKien:o.acc || "", ThanhTien:o.total, DaThu:o.collected, TrangThai:o.status,
-    NgayHenLap:o.install, GhiChu:o.note || "" };
+    NgayHenLap:o.install, GhiChu:o.note || "", MauSac:o.color || "", AnhMau:o.colorImg || "" };
   if (ov) Object.keys(ov).forEach(function(k){ base[k] = ov[k]; });
   return base;
 }
@@ -1973,7 +2108,7 @@ function hydrateFromSheet(resp){
     var o = { id:String(r.MaDon), cust:String(r.MaKH || ""), type:typeIdFromName(r.LoaiRem), w:w, h:h, qty:q,
       area:Math.round(w*h*q*100)/100, acc:r.PhuKien || "", accAmt:parseAccAmt(r.PhuKien),
       total:numV(r.ThanhTien), collected:numV(r.DaThu), status:r.TrangThai || "Báo giá",
-      date:r.NgayTao || "", install:r.NgayHenLap || "", note:r.GhiChu || "" };
+      date:r.NgayTao || "", install:r.NgayHenLap || "", note:r.GhiChu || "", color:r.MauSac || "", colorImg:r.AnhMau || "" };
     if (o.cust && !cmap[o.cust] && (r.TenKH || r.SDT)){ var nc = {id:o.cust, name:r.TenKH || o.cust, phone:r.SDT || "", addr:"", note:""}; customers.push(nc); cmap[o.cust] = nc; }
     return o;
   });
