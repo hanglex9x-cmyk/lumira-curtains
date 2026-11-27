@@ -290,6 +290,7 @@
       .doc-tbl th{text-align:left;background:#F3E9CB;color:#0B1F4D;padding:7px 9px;border:1px solid #D8E0EC;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
       .doc-tbl td{padding:7px 9px;border:1px solid #D8E0EC;vertical-align:top}
       .doc-tbl .r,.doc-tbl th.r{text-align:right}
+      .doc-tbl tr,.doc-tot,.doc-words,.doc-note,.doc-sign,.doc-foot,.of-tbl tr{break-inside:avoid;page-break-inside:avoid}
       .doc-small{font-size:11px;color:#55637A;margin-top:2px}
       .doc-tot{margin-top:10px;margin-left:auto;width:62%;max-width:300px}
       .doc-trow{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:12.5px}
@@ -1096,11 +1097,12 @@ function exportDocPDF(o, kind){
     toast(msg);
   }
   ready
+    .then(function(){ if (document.fonts && document.fonts.ready) return document.fonts.ready; })
     .then(function(){ return new Promise(function(r){ setTimeout(r, 80); }); })
     .then(function(){
       return html2pdf().set({ margin: 0, filename: fname, image: {type: "jpeg", quality: 0.96},
         html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false},
-        jsPDF: {unit: "mm", format: "a5", orientation: "portrait"} })
+        jsPDF: {unit: "mm", format: "a5", orientation: "portrait"}, pagebreak: {mode: ["css", "avoid-all"]} })
         .from(paper).save();
     })
     .then(function(){ done("Đã tải xuống " + fname); })
@@ -1974,15 +1976,17 @@ function exportOrderFormPDF(o){
   stage.innerHTML = '<div class="pdf-loading">Đang tạo file PDF…</div>' + orderFormHTML(o);
   stage.classList.add("on");
   var paper = stage.querySelector(".of-paper");
+  if (paper){ paper.style.width = "1040px"; paper.style.minHeight = "0"; }
   function done(msg){ stage.classList.remove("on"); stage.innerHTML = ""; toast(msg); }
-  setTimeout(function(){
+  var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  fontsReady.then(function(){ return new Promise(function(r){ setTimeout(r, 120); }); }).then(function(){
     html2pdf().set({ margin: 0, filename: "Don-dat-hang-" + o.id + "-A4.pdf", image: {type: "jpeg", quality: 0.96},
       html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false},
-      jsPDF: {unit: "mm", format: "a4", orientation: "landscape"} })
+      jsPDF: {unit: "mm", format: "a4", orientation: "landscape"}, pagebreak: {mode: ["css", "avoid-all"]} })
       .from(paper).save()
       .then(function(){ done("Đã tải xuống Don-dat-hang-" + o.id + "-A4.pdf"); })
       .catch(function(){ done("Tạo PDF chưa được — thử In phiếu rồi chọn Lưu thành PDF."); });
-  }, 120);
+  });
 }
 
 document.getElementById("btn-menu").addEventListener("click", function(){
