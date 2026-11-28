@@ -274,7 +274,7 @@
       .doc-btns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
       .doc-btns .btn{justify-content:center;text-align:center}
       #modal .modal-card:has(.doc-preview){max-width:620px}
-      .doc-preview{border:1px solid var(--line);border-radius:10px;overflow-y:auto;max-height:56vh;background:#fff}
+      .doc-preview{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:56vh;background:#fff}
       #pdf-stage{display:none}
       #pdf-stage.on{display:flex;flex-direction:column;align-items:center;gap:10px;position:fixed;inset:0;z-index:300;background:rgba(6,15,36,.55);overflow-y:auto;padding:18px 10px}
       #pdf-stage .doc-paper{width:559px;max-width:100%;min-height:790px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -1088,6 +1088,8 @@ function exportDocPDF(o, kind){
   var stage = document.getElementById("pdf-stage");
   stage.innerHTML = '<div class="pdf-loading">Đang tạo file PDF…</div>';
   stage.classList.add("on");
+  var _sx = window.scrollX || 0, _sy = window.scrollY || 0;
+  window.scrollTo(0, 0);
   var wrap = document.createElement("div");
   wrap.style.cssText = "position:absolute;left:0;top:0;width:559px;background:#fff";
   wrap.innerHTML = docHTML(o, kind);
@@ -1103,6 +1105,7 @@ function exportDocPDF(o, kind){
     stage.classList.remove("on");
     stage.innerHTML = "";
     if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    window.scrollTo(_sx, _sy);
     toast(msg);
   }
   ready
@@ -1110,7 +1113,7 @@ function exportDocPDF(o, kind){
     .then(function(){ return new Promise(function(r){ setTimeout(r, 80); }); })
     .then(function(){
       return html2pdf().set({ margin: 0, filename: fname, image: {type: "jpeg", quality: 0.96},
-        html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false},
+        html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false, x: 0, y: 0, width: 559, height: paper.offsetHeight},
         jsPDF: {unit: "mm", format: "a5", orientation: "portrait"}, pagebreak: {mode: ["css", "avoid-all"]} })
         .from(paper).save();
     })
@@ -1135,7 +1138,7 @@ function openDocPreview(o, kind){
   var isQ = kind==="quote";
   openModal('<h3>' + (isQ ? "Báo giá" : "Hóa đơn") + ' ' + o.id + ' — bản in khổ A5</h3>'
     + '<p class="sub" style="margin:0 0 12px">' + esc(o.custName) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> — kiểm tra nội dung bên dưới rồi in hoặc tải PDF.</p>'
-    + '<div class="doc-preview">' + docHTML(o, kind) + '</div>'
+    + '<div class="doc-preview"><div style="width:559px">' + docHTML(o, kind) + '</div></div>'
     + '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
     + '<button class="btn primary" data-act="doc-print-now">' + ICONS.print + ' In khổ A5</button>'
     + '<button class="btn" data-act="doc-pdf-now">' + ICONS.file + ' Tải file PDF</button>'
@@ -1967,7 +1970,7 @@ function openOrderFormPreview(o){
   DOCCTX = {o: o, kind: "orderform"};
   openModal('<h3>Phiếu ĐƠN ĐẶT HÀNG ' + o.id + ' — khổ A5 ngang</h3>'
     + '<p class="sub" style="margin:0 0 12px">' + esc(o.custName) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> — kiểm tra nội dung bên dưới rồi in hoặc tải PDF gửi khách.</p>'
-    + '<div class="doc-preview">' + orderFormHTML(o) + '</div>'
+    + '<div class="doc-preview"><div style="width:794px">' + orderFormHTML(o) + '</div></div>'
     + '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
     + '<button class="btn primary" data-act="oform-print-now">' + ICONS.print + ' In phiếu A5</button>'
     + '<button class="btn" data-act="oform-pdf-now">' + ICONS.file + ' Tải file PDF</button>'
@@ -1984,17 +1987,19 @@ function exportOrderFormPDF(o){
   var stage = document.getElementById("pdf-stage");
   stage.innerHTML = '<div class="pdf-loading">Đang tạo file PDF…</div>';
   stage.classList.add("on");
+  var _sx = window.scrollX || 0, _sy = window.scrollY || 0;
+  window.scrollTo(0, 0);
   var wrap = document.createElement("div");
   wrap.style.cssText = "position:absolute;left:0;top:0;width:794px;background:#fff";
   wrap.innerHTML = orderFormHTML(o);
   document.body.appendChild(wrap);
   var paper = wrap.querySelector(".of-paper");
   if (paper){ paper.style.width = "794px"; paper.style.minHeight = "0"; }
-  function done(msg){ stage.classList.remove("on"); stage.innerHTML = ""; if (wrap.parentNode) wrap.parentNode.removeChild(wrap); toast(msg); }
+  function done(msg){ stage.classList.remove("on"); stage.innerHTML = ""; if (wrap.parentNode) wrap.parentNode.removeChild(wrap); window.scrollTo(_sx, _sy); toast(msg); }
   var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
   fontsReady.then(function(){ return new Promise(function(r){ setTimeout(r, 120); }); }).then(function(){
     html2pdf().set({ margin: 0, filename: "Don-dat-hang-" + o.id + "-A5.pdf", image: {type: "jpeg", quality: 0.96},
-      html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false},
+      html2canvas: {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false, x: 0, y: 0, width: 794, height: paper.offsetHeight},
       jsPDF: {unit: "mm", format: "a5", orientation: "landscape"}, pagebreak: {mode: ["css", "avoid-all"]} })
       .from(paper).save()
       .then(function(){ done("Đã tải xuống Don-dat-hang-" + o.id + "-A5.pdf"); })
