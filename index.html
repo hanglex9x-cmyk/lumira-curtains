@@ -306,10 +306,13 @@
       .doc-sign .sign-space{height:42px}
       .doc-foot{margin-top:16px;border-top:1px solid #D8E0EC;padding-top:8px;text-align:center;font-size:11px;color:#71809A}
       @media print{
-        @page{size:A5 portrait;margin:6mm}
-        #app,#modal,#toast,#pdf-stage{display:none !important}
+        html,body{margin:0 !important;padding:0 !important;background:#fff !important}
+        body>*:not(#print-area){display:none !important}
         #print-area{display:block !important}
-        #print-area .doc-paper{padding:4mm 2mm;width:100%}
+        #print-area .doc-paper{padding:3mm 2mm;width:100%;font-size:11.5px;line-height:1.42}
+        #print-area .doc-sign{margin-top:12px}
+        #print-area .doc-sign .sign-space{height:24px}
+        #print-area .doc-foot{margin-top:10px}
       }
       /* ---------- Phiếu ĐƠN ĐẶT HÀNG (mẫu của xưởng, khổ A5 ngang) ---------- */
       .of-paper{background:#fff;color:#111;font-family:"Times New Roman",Times,serif;padding:18px 20px;width:100%}
@@ -329,9 +332,10 @@
       .of-total-lbl{text-align:center;font-weight:800;font-size:14.5px}
       .of-total-val{background:#FFFF00;font-weight:800;text-align:right;font-size:14.5px}
       .of-words{font-weight:400;font-size:12.5px;margin-top:3px}
-      @page ofpage{size:A5 landscape;margin:5mm}
       @media print{
-        #print-area .of-paper{page:ofpage;padding:2mm;width:100%}
+        #print-area .of-paper{padding:1mm 2mm;width:100%}
+        #print-area .of-color-img{max-height:62px;max-width:92px}
+        #print-area .of-title{margin:4px 0 8px}
         .of-total-val{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       }
       /* ---------- Kết nối MISA meInvoice ---------- */
@@ -1120,9 +1124,16 @@ function exportDocPDF(o, kind){
     .then(function(){ done("Đã tải xuống " + fname); })
     .catch(function(){ done("Tạo PDF chưa được — thử In A5 rồi chọn Lưu thành PDF."); });
 }
+function setPrintPage(css){
+  var s = document.getElementById("dyn-page");
+  if (!s){ s = document.createElement("style"); s.id = "dyn-page"; document.head.appendChild(s); }
+  s.textContent = css;
+}
+window.addEventListener("afterprint", function(){ var s = document.getElementById("dyn-page"); if (s) s.textContent = ""; });
 function printDoc(o, kind){
   DOCCTX = {o: o, kind: kind};
   document.getElementById("print-area").innerHTML = docHTML(o, kind);
+  setPrintPage("@page{size:A5 portrait;margin:6mm}");
   var stage = document.getElementById("pdf-stage");
   stage.innerHTML = '<div style="display:flex;gap:9px;flex-wrap:wrap;justify-content:center"><span class="pdf-loading">' + (kind==="quote" ? "Báo giá" : "Hóa đơn") + ' ' + o.id + ' — bản in khổ A5</span></div>'
     + docHTML(o, kind)
@@ -1862,7 +1873,7 @@ document.addEventListener("click", function(ev){
     if (id==="e"){ EDIT_COLOR_IMG = ""; var pe2=document.getElementById("e-colorimg-prev"); if (pe2) pe2.innerHTML=""; var ie2=document.getElementById("e-colorimg"); if (ie2) ie2.value=""; }
     else { CREATE_COLOR_IMG = ""; var pf2=document.getElementById("f-colorimg-prev"); if (pf2) pf2.innerHTML=""; var if3=document.getElementById("f-colorimg"); if (if3) if3.value=""; }
   }
-  else if (act==="close-print-stage"){ var stg = document.getElementById("pdf-stage"); stg.classList.remove("on"); stg.innerHTML = ""; }
+  else if (act==="close-print-stage"){ var stg = document.getElementById("pdf-stage"); stg.classList.remove("on"); stg.innerHTML = ""; setPrintPage(""); }
   else if (act==="order-with"){ state.preType = id; go("order-new"); }
   else if (act==="accent"){
     state.accent = parseInt(id);
@@ -1980,6 +1991,7 @@ function openOrderFormPreview(o){
 function printOrderFormNow(){
   if (!DOCCTX || !DOCCTX.o) return;
   document.getElementById("print-area").innerHTML = orderFormHTML(DOCCTX.o);
+  setPrintPage("@page{size:A5 landscape;margin:5mm}");
   setTimeout(function(){ window.print(); }, 80);
 }
 function exportOrderFormPDF(o){
