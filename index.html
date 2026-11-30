@@ -251,7 +251,12 @@
         .kpi{padding:13px 14px;gap:10px}
         .kpi .vl{overflow-wrap:anywhere}
         .tiles{grid-template-columns:1fr}
-        .form-grid{grid-template-columns:1fr}
+        .form-grid{grid-template-columns:repeat(6,1fr);gap:10px}
+        .form-grid .fld{grid-column:span 6;min-width:0}
+        .form-grid .fld.s2{grid-column:span 2}
+        .form-grid .fld.s3{grid-column:span 3}
+        .form-grid .fld label{margin-bottom:4px}
+        #f-img{height:110px !important}
         .grid[style*="grid-template-columns"]{grid-template-columns:1fr !important}
         .grid>*{min-width:0}
         .fld input,.fld select,.fld textarea{font-size:16px}
@@ -905,15 +910,15 @@ function orderEditModal(o){
   h += '<div class="form-grid">'
     + '<div class="fld"><label>Khách hàng</label><select class="sel" id="e-cust">' + DB.customers.map(function(c){ return '<option value="' + c.id + '"' + (o.cust===c.id ? ' selected' : '') + '>' + esc(c.name) + ' — ' + esc(c.phone) + '</option>'; }).join("") + '</select></div>'
     + '<div class="fld"><label>Loại rèm</label><select class="sel" id="e-type">' + Object.keys(TYPES).filter(function(k){ return !TYPES[k].legacy || k===o.type; }).map(function(k){ return '<option value="' + k + '"' + (o.type===k ? ' selected' : '') + '>' + TYPES[k].name + ' — ' + fmt(TYPES[k].price) + '/m²</option>'; }).join("") + '</select></div>'
-    + '<div class="fld"><label>Chiều ngang (m)</label><input class="inp" id="e-w" type="number" min="0.3" step="0.1" value="' + o.w + '"/></div>'
-    + '<div class="fld"><label>Chiều cao (m)</label><input class="inp" id="e-h" type="number" min="0.3" step="0.1" value="' + o.h + '"/></div>'
-    + '<div class="fld"><label>Số bộ</label><input class="inp" id="e-qty" type="number" min="1" step="1" value="' + o.qty + '"/></div>'
-    + '<div class="fld"><label>Ngày hẹn lắp</label><input class="inp" id="e-install" type="text" value="' + esc(o.install) + '"/></div>'
-    + '<div class="fld"><label>Phụ kiện thêm</label><select class="sel" id="e-acc">' + ACCESSORIES.map(function(a){ return '<option value="' + a.id + '"' + (ia.id===a.id ? ' selected' : '') + '>' + a.name + (a.price ? ' — ' + fmt(a.price) + '/' + a.unit : '') + '</option>'; }).join("") + '</select></div>'
-    + '<div class="fld"><label>Số lượng phụ kiện</label><input class="inp" id="e-accqty" type="number" min="0" step="0.5" value="' + ia.qty + '"/></div>'
-    + '<div class="fld"><label>Đã thu (đ)</label><input class="inp" id="e-collected" type="number" min="0" step="1000" value="' + o.collected + '"/></div>'
-    + '<div class="fld"><label>Trạng thái</label><select class="sel" id="e-status">' + ORDER_FLOW.map(function(s){ return '<option' + (o.status===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
-    + '<div class="fld"><label>Màu sắc vải</label><input class="inp" id="e-color" value="' + esc(o.color||"") + '" placeholder="VD: màu ghi nhạt"/></div>'
+    + '<div class="fld s2"><label>Chiều ngang (m)</label><input class="inp" id="e-w" type="number" min="0.3" step="0.1" value="' + o.w + '"/></div>'
+    + '<div class="fld s2"><label>Chiều cao (m)</label><input class="inp" id="e-h" type="number" min="0.3" step="0.1" value="' + o.h + '"/></div>'
+    + '<div class="fld s2"><label>Số bộ</label><input class="inp" id="e-qty" type="number" min="1" step="1" value="' + o.qty + '"/></div>'
+    + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="e-install" type="text" value="' + esc(o.install) + '"/></div>'
+    + '<div class="fld s3"><label>Phụ kiện thêm</label><select class="sel" id="e-acc">' + ACCESSORIES.map(function(a){ return '<option value="' + a.id + '"' + (ia.id===a.id ? ' selected' : '') + '>' + a.name + (a.price ? ' — ' + fmt(a.price) + '/' + a.unit : '') + '</option>'; }).join("") + '</select></div>'
+    + '<div class="fld s3"><label>Số lượng phụ kiện</label><input class="inp" id="e-accqty" type="number" min="0" step="0.5" value="' + ia.qty + '"/></div>'
+    + '<div class="fld s3"><label>Đã thu (đ)</label><input class="inp" id="e-collected" type="number" min="0" step="1000" value="' + o.collected + '"/></div>'
+    + '<div class="fld s3"><label>Trạng thái</label><select class="sel" id="e-status">' + ORDER_FLOW.map(function(s){ return '<option' + (o.status===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
+    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="e-price" type="number" min="0" step="1000" value="' + (o.donGia ? o.donGia : "") + '" placeholder="Giá niêm yết"/><div class="hint">Chỉ điền khi chốt giá khác giá niêm yết.</div></div>'
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="e-colorimg" type="file" accept="image/*"/><div id="e-colorimg-prev" style="margin-top:6px">' + (o.colorImg ? '<img src="' + o.colorImg + '" style="max-width:110px;max-height:74px;border:1px solid var(--line);border-radius:8px"/>' : '') + '</div><button class="btn small ghost" data-act="colorimg-clear" data-id="e" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
     + '<div class="fld" style="grid-column:1/-1"><label>Ghi chú</label><input class="inp" id="e-note" value="' + esc(o.note||"") + '" placeholder="Màu vải, vị trí lắp…"/></div>'
     + '</div>';
@@ -950,16 +955,17 @@ function viewOrderNew(){
   h += '<div class="grid" style="grid-template-columns:1.25fr .85fr;gap:16px;align-items:start"><div class="card card-pad">';
   h += '<div class="form-grid">'
     + '<div class="fld"><label>Khách hàng</label><select class="sel" id="f-cust"><option value="" selected disabled hidden>— Chọn khách hàng —</option>' + DB.customers.map(function(c){ return '<option value="' + c.id + '">' + esc(c.name) + ' — ' + esc(c.phone) + '</option>'; }).join("") + '<option value="__new">+ Khách mới…</option></select></div>'
-    + '<div class="fld" id="wrap-newcust" style="display:none"><label>Tên khách mới</label><input class="inp" id="f-newcust" placeholder="VD: Anh Tuấn — 09xx xxx xxx"/></div>'
+    + '<div class="fld s3" id="wrap-newname" style="display:none"><label>Tên khách mới</label><input class="inp" id="f-newname" placeholder="VD: Anh Tuấn"/></div>'
+    + '<div class="fld s3" id="wrap-newphone" style="display:none"><label>Số điện thoại</label><input class="inp" id="f-newphone" type="tel" placeholder="VD: 0912 345 678"/></div>'
     + '<div class="fld"><label>Loại rèm</label><select class="sel" id="f-type"><option value=""' + (pt ? '' : ' selected') + ' disabled hidden>— Chọn loại rèm —</option>' + Object.keys(TYPES).filter(function(k){ return !TYPES[k].legacy; }).map(function(k){ return '<option value="' + k + '"' + (pt===k ? ' selected' : '') + '>' + TYPES[k].name + ' — ' + fmt(TYPES[k].price) + '/m²</option>'; }).join("") + '</select></div>'
-    + '<div class="fld"><label>Ngày hẹn lắp</label><input class="inp" id="f-install" type="text" placeholder="VD: 25/11/2026"/></div>'
-    + '<div class="fld"><label>Chiều ngang (m)</label><input class="inp" id="f-w" type="number" min="0.3" step="0.1" placeholder="VD: 2.5"/></div>'
-    + '<div class="fld"><label>Chiều cao (m)</label><input class="inp" id="f-h" type="number" min="0.3" step="0.1" placeholder="VD: 2.6"/></div>'
-    + '<div class="fld"><label>Số bộ</label><input class="inp" id="f-qty" type="number" min="1" step="1" placeholder="VD: 2"/></div>'
-    + '<div class="fld"><label>Phụ kiện thêm</label><select class="sel" id="f-acc">' + ACCESSORIES.map(function(a){ return '<option value="' + a.id + '">' + a.name + (a.price ? ' — ' + fmt(a.price) + '/' + a.unit : '') + '</option>'; }).join("") + '</select></div>'
-    + '<div class="fld"><label>Số lượng phụ kiện</label><input class="inp" id="f-accqty" type="number" min="0" step="0.5" placeholder="0"/><div class="hint">Tính theo m dài (thanh ray) hoặc số bộ (động cơ).</div></div>'
+    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="f-price" type="number" min="0" step="1000" placeholder="Giá niêm yết"/><div class="hint">Chỉ điền khi chốt giá khác giá niêm yết.</div></div>'
+    + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="f-install" type="text" placeholder="VD: 25/11/2026"/></div>'
+    + '<div class="fld s2"><label>Chiều ngang (m)</label><input class="inp" id="f-w" type="number" min="0.3" step="0.1" placeholder="VD: 2.5"/></div>'
+    + '<div class="fld s2"><label>Chiều cao (m)</label><input class="inp" id="f-h" type="number" min="0.3" step="0.1" placeholder="VD: 2.6"/></div>'
+    + '<div class="fld s2"><label>Số bộ</label><input class="inp" id="f-qty" type="number" min="1" step="1" placeholder="VD: 2"/></div>'
+    + '<div class="fld s3"><label>Phụ kiện thêm</label><select class="sel" id="f-acc">' + ACCESSORIES.map(function(a){ return '<option value="' + a.id + '">' + a.name + (a.price ? ' — ' + fmt(a.price) + '/' + a.unit : '') + '</option>'; }).join("") + '</select></div>'
+    + '<div class="fld s3"><label>Số lượng phụ kiện</label><input class="inp" id="f-accqty" type="number" min="0" step="0.5" placeholder="0"/><div class="hint">Tính theo m dài (thanh ray) hoặc số bộ (động cơ).</div></div>'
     + '<div class="fld"><label>Ghi chú</label><input class="inp" id="f-note" placeholder="Màu vải, vị trí lắp…"/></div>'
-    + '<div class="fld"><label>Màu sắc vải</label><input class="inp" id="f-color" placeholder="VD: màu ghi nhạt"/></div>'
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="f-colorimg" type="file" accept="image/*"/><div id="f-colorimg-prev" style="margin-top:6px"></div><button class="btn small ghost" data-act="colorimg-clear" data-id="f" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
     + '</div>';
   h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="number" min="0" step="1000" placeholder="0"/><div class="hint">Khách cọc bao nhiêu nhập bấy nhiêu — không cố định %. Cọc lớn hơn 0: đơn chuyển sang “Đã cọc” và tự tạo lệnh sản xuất. Để 0 nếu khách chưa cọc.</div></div>';
@@ -984,7 +990,10 @@ function calcOrder(){
   var acc = ACCESSORIES.find(function(a){ return a.id===document.getElementById("f-acc").value; });
   var accQty = parseFloat(document.getElementById("f-accqty").value)||0;
   var area = Math.round(w*hh*qty*100)/100;
-  var fabric = Math.round(area*(TYPES[type] ? TYPES[type].price : 0));
+  var cpEl = document.getElementById("f-price");
+  var cp = cpEl ? (parseFloat(cpEl.value)||0) : 0;
+  var unit = cp>0 ? cp : (TYPES[type] ? TYPES[type].price : 0);
+  var fabric = Math.round(area*unit);
   var accAmt = Math.round(acc.price*accQty);
   var total = fabric + accAmt;
   document.getElementById("c-area").textContent = fmtN(area) + " m²";
@@ -996,7 +1005,7 @@ function calcOrder(){
   if (depAmt < 0) depAmt = 0; if (depAmt > total) depAmt = total;
   document.getElementById("c-dep").textContent = fmt(depAmt);
   document.getElementById("c-rest").textContent = fmt(total - depAmt);
-  return {type:type, w:w, h:hh, qty:qty, area:area, acc:acc, accQty:accQty, accAmt:accAmt, total:total};
+  return {type:type, w:w, h:hh, qty:qty, area:area, acc:acc, accQty:accQty, accAmt:accAmt, total:total, donGia:(cp>0 ? cp : 0), unit:unit};
 }
 
 /* ================= BÁO GIÁ & HÓA ĐƠN — xuất PDF / in A5 ================= */
@@ -1034,24 +1043,26 @@ function formDocOrder(){
   var r = calcOrder();
   var custSel = document.getElementById("f-cust").value, c;
   if (custSel==="__new"){
-    var nm = document.getElementById("f-newcust").value.trim();
-    c = {name: nm || "Khách mới", phone: "—", addr: ""};
+    var nm = document.getElementById("f-newname").value.trim();
+    var ph = document.getElementById("f-newphone").value.trim();
+    c = {name: nm || "Khách mới", phone: ph || "—", addr: ""};
   } else c = cust(custSel);
   var depAmt = Math.round(parseFloat(document.getElementById("f-depamt").value)||0);
   return { id: "DH" + (2600 + DB.orders.length + 1), custName: c.name, custPhone: c.phone, custAddr: c.addr,
     type: r.type, w: r.w, h: r.h, qty: r.qty, area: r.area, acc: r.accAmt>0 ? (r.acc.name + " × " + fmtN(r.accQty) + " " + r.acc.unit) : "", accAmt: r.accAmt,
-    total: r.total, collected: Math.max(0, Math.min(depAmt, r.total)), date: "11/11/2026",
+    total: r.total, donGia: r.donGia||0, collected: Math.max(0, Math.min(depAmt, r.total)), date: "11/11/2026",
     install: document.getElementById("f-install").value.trim(),
     note: document.getElementById("f-note").value.trim(), valid: r.area>0 && r.qty>0 };
 }
 function orderDocOrder(o){
   var c = cust(o.cust);
   return { id: o.id, custName: c.name, custPhone: c.phone, custAddr: c.addr, type: o.type, w: o.w, h: o.h, qty: o.qty,
-    area: o.area, acc: o.acc, accAmt: o.accAmt, total: o.total, collected: o.collected, date: o.date, install: o.install, note: o.note, color: o.color||"", colorImg: o.colorImg||"", valid: true };
+    area: o.area, acc: o.acc, accAmt: o.accAmt, total: o.total, donGia: o.donGia||0, collected: o.collected, date: o.date, install: o.install, note: o.note, color: o.color||"", colorImg: o.colorImg||"", valid: true };
 }
 function docHTML(o, kind){
   var isQ = kind==="quote";
   var t = TYPES[o.type];
+  var unit = (o.donGia>0) ? o.donGia : t.price;
   var fabricAmt = o.total - (o.accAmt||0);
   var dep = Math.max(0, Math.min(Math.round(o.collected||0), o.total));
   var debt = Math.max(0, o.total - o.collected);
@@ -1064,7 +1075,7 @@ function docHTML(o, kind){
   if (o.custAddr) h += '<div><span class="doc-lb">Địa chỉ:</span> ' + esc(o.custAddr) + '</div>';
   h += '<div><span class="doc-lb">Ngày hẹn lắp:</span> ' + esc(o.install || "—") + '</div></div>';
   h += '<table class="doc-tbl"><thead><tr><th style="width:28px">STT</th><th>Hạng mục</th><th class="r">Số lượng</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr></thead><tbody>';
-  h += '<tr><td>1</td><td><b>' + esc(t.name) + '</b><div class="doc-small">Kích thước: ' + o.w + ' m × ' + o.h + ' m/bộ · Tổng diện tích: ' + fmtN(o.area) + ' m²</div></td><td class="r num">' + o.qty + ' bộ</td><td class="r num">' + fmt(t.price) + '/m²</td><td class="r num"><b>' + fmt(fabricAmt) + '</b></td></tr>';
+  h += '<tr><td>1</td><td><b>' + esc(t.name) + '</b><div class="doc-small">Kích thước: ' + o.w + ' m × ' + o.h + ' m/bộ · Tổng diện tích: ' + fmtN(o.area) + ' m²</div></td><td class="r num">' + o.qty + ' bộ</td><td class="r num">' + fmt(unit) + '/m²</td><td class="r num"><b>' + fmt(fabricAmt) + '</b></td></tr>';
   if (o.accAmt>0) h += '<tr><td>2</td><td><b>Phụ kiện</b><div class="doc-small">' + esc(o.acc) + '</div></td><td class="r">—</td><td class="r">—</td><td class="r num"><b>' + fmt(o.accAmt) + '</b></td></tr>';
   h += '</tbody></table>';
   h += '<div class="doc-tot"><div class="doc-trow total"><span>Tổng cộng</span><span class="num">' + fmt(o.total) + '</span></div>';
@@ -1590,14 +1601,16 @@ function calcEdit(){
   var qty = parseInt(document.getElementById("e-qty").value)||0;
   var acc = ACCESSORIES.find(function(a){ return a.id===document.getElementById("e-acc").value; });
   var accQty = parseFloat(document.getElementById("e-accqty").value)||0;
+  var cpE = parseFloat(document.getElementById("e-price").value)||0;
+  var unit = cpE>0 ? cpE : TYPES[type].price;
   var area = Math.round(w*hh*qty*100)/100;
   var accAmt = Math.round(acc.price*accQty);
-  var total = Math.round(area*TYPES[type].price) + accAmt;
+  var total = Math.round(area*unit) + accAmt;
   tEl.textContent = "Thành tiền mới: " + fmt(total) + " · Diện tích " + fmtN(area) + " m²";
-  return {type:type, w:w, h:hh, qty:qty, area:area, acc:acc, accQty:accQty, accAmt:accAmt, total:total};
+  return {type:type, w:w, h:hh, qty:qty, area:area, acc:acc, accQty:accQty, accAmt:accAmt, total:total, donGia:(cpE>0 ? cpE : 0)};
 }
 function bindOrderEdit(){
-  ["e-type","e-w","e-h","e-qty","e-acc","e-accqty"].forEach(function(id){
+  ["e-type","e-w","e-h","e-qty","e-acc","e-accqty","e-price"].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.addEventListener("input", calcEdit);
   });
@@ -1605,7 +1618,7 @@ function bindOrderEdit(){
 }
 function bindOrderForm(){
   calcOrder();
-  ["f-type","f-w","f-h","f-qty","f-acc","f-accqty","f-depamt"].forEach(function(id){
+  ["f-type","f-w","f-h","f-qty","f-acc","f-accqty","f-depamt","f-price"].forEach(function(id){
     document.getElementById(id).addEventListener("input", function(){
       if (id==="f-type"){
         var t = TYPES[document.getElementById("f-type").value];
@@ -1624,7 +1637,9 @@ function bindOrderForm(){
     });
   });
   document.getElementById("f-cust").addEventListener("change", function(){
-    document.getElementById("wrap-newcust").style.display = this.value==="__new" ? "" : "none";
+    var on = this.value==="__new" ? "" : "none";
+    document.getElementById("wrap-newname").style.display = on;
+    document.getElementById("wrap-newphone").style.display = on;
   });
 }
 /* LƯU Ý BẢN CHÍNH THỨC: Sheet hiện chưa có tab phiếu chi — form chi này tạm lưu trong phiên,
@@ -1696,7 +1711,7 @@ document.addEventListener("click", function(ev){
     var newNote = document.getElementById("e-note").value.trim();
     var accStrE = er.accAmt>0 ? (er.acc.name + " × " + fmtN(er.accQty) + " " + er.acc.unit) : "";
     var custE = cust(custSelE);
-    apiPost("saveorder", {order:{MaDon:osv.id, NgayTao:osv.date, MaKH:custSelE, TenKH:custE.name, SDT:custE.phone, LoaiRem:TYPES[er.type].name, NgangM:er.w, CaoM:er.h, SoBo:er.qty, PhuKien:accStrE, ThanhTien:er.total, DaThu:newCollected, TrangThai:newStatus, NgayHenLap:newInstall, GhiChu:newNote, MauSac:(document.getElementById("e-color") ? document.getElementById("e-color").value.trim() : (osv.color||"")), AnhMau:EDIT_COLOR_IMG || ""}})
+    apiPost("saveorder", {order:{MaDon:osv.id, NgayTao:osv.date, MaKH:custSelE, TenKH:custE.name, SDT:custE.phone, LoaiRem:TYPES[er.type].name, NgangM:er.w, CaoM:er.h, SoBo:er.qty, PhuKien:accStrE, ThanhTien:er.total, DaThu:newCollected, TrangThai:newStatus, NgayHenLap:newInstall, GhiChu:newNote, MauSac:(osv.color||""), AnhMau:EDIT_COLOR_IMG || "", DonGia:er.donGia || 0}})
     .then(function(res){
       if (!apiOk(res, "lưu đơn")) return;
       var postsE = [];
@@ -1713,7 +1728,7 @@ document.addEventListener("click", function(ev){
         osv.cust = custSelE; osv.type = er.type; osv.w = er.w; osv.h = er.h; osv.qty = er.qty; osv.area = er.area;
         osv.acc = accStrE; osv.accAmt = er.accAmt; osv.total = er.total; osv.collected = newCollected;
         osv.status = newStatus; osv.install = newInstall; osv.note = newNote;
-        osv.color = document.getElementById("e-color") ? document.getElementById("e-color").value.trim() : (osv.color||""); osv.colorImg = EDIT_COLOR_IMG || "";
+        osv.donGia = er.donGia || 0; osv.colorImg = EDIT_COLOR_IMG || "";
         var prL = prodOf(osv.id); if (prL) prL.deadline = newInstall;
         if (newStatus!=="Báo giá" && !prL){ DB.prod.unshift({id:"LSX-" + String(DB.prod.length+1).padStart(2,"0"), order:osv.id, stage:0, fabric:TYPES[osv.type].name + " — theo định mức đơn " + osv.id, deadline:newInstall}); }
         if (newStatus==="Hoàn thành"){ var prL2 = prodOf(osv.id); if (prL2) prL2.stage = 6; }
@@ -1834,13 +1849,13 @@ document.addEventListener("click", function(ev){
     var accName = r.accAmt>0 ? (r.acc.name + " × " + fmtN(r.accQty) + " " + r.acc.unit) : "";
     var finishCreate = function(custId){
       var cObj = cust(custId);
-      apiPost("saveorder", {order:{MaDon:"", NgayTao:todayStr(), MaKH:custId, TenKH:cObj.name, SDT:cObj.phone, LoaiRem:TYPES[r.type].name, NgangM:r.w, CaoM:r.h, SoBo:r.qty, PhuKien:accName, ThanhTien:r.total, DaThu:0, TrangThai:(dep ? "Đã cọc" : "Báo giá"), NgayHenLap:installD, GhiChu:noteD, MauSac:(document.getElementById("f-color") ? document.getElementById("f-color").value.trim() : ""), AnhMau:CREATE_COLOR_IMG || ""}})
+      apiPost("saveorder", {order:{MaDon:"", NgayTao:todayStr(), MaKH:custId, TenKH:cObj.name, SDT:cObj.phone, LoaiRem:TYPES[r.type].name, NgangM:r.w, CaoM:r.h, SoBo:r.qty, PhuKien:accName, ThanhTien:r.total, DaThu:0, TrangThai:(dep ? "Đã cọc" : "Báo giá"), NgayHenLap:installD, GhiChu:noteD, MauSac:"", AnhMau:CREATE_COLOR_IMG || "", DonGia:r.donGia || 0}})
       .then(function(res){
         if (!apiOk(res, "tạo đơn")) return;
         var oid = res.id;
         var no = {id:oid, cust:custId, type:r.type, w:r.w, h:r.h, qty:r.qty, area:r.area, acc:accName, accAmt:r.accAmt, total:r.total,
                   collected:depAmt, status:(dep ? "Đã cọc" : "Báo giá"),
-                  date:todayStr(), install:installD, note:noteD, color:(document.getElementById("f-color") ? document.getElementById("f-color").value.trim() : ""), colorImg:CREATE_COLOR_IMG || ""};
+                  date:todayStr(), install:installD, note:noteD, color:"", colorImg:CREATE_COLOR_IMG || "", donGia:r.donGia || 0};
         DB.orders.unshift(no);
         var after = function(){
           toast("Đã tạo đơn " + oid + " — " + fmt(r.total) + (dep ? " · đã thu cọc " + fmt(depAmt) + " & tạo lệnh sản xuất" : " · đang ở trạng thái Báo giá"));
@@ -1859,10 +1874,11 @@ document.addEventListener("click", function(ev){
       });
     };
     if (custSel==="__new"){
-      var nm = document.getElementById("f-newcust").value.trim();
+      var nm = document.getElementById("f-newname").value.trim();
+      var ph = document.getElementById("f-newphone").value.trim();
       if (!nm){ toast("Vui lòng nhập tên khách mới."); return; }
-      apiPost("savecustomer", {customer:{MaKH:"", TenKH:nm, SDT:"", DiaChi:"", GhiChu:"Khách mới tạo từ app"}})
-      .then(function(res){ if (!apiOk(res, "lưu khách mới")) return; DB.customers.push({id:res.id, name:nm, phone:"", addr:"", note:"Khách mới tạo từ app"}); finishCreate(res.id); });
+      apiPost("savecustomer", {customer:{MaKH:"", TenKH:nm, SDT:ph, DiaChi:"", GhiChu:"Khách mới tạo từ app"}})
+      .then(function(res){ if (!apiOk(res, "lưu khách mới")) return; DB.customers.push({id:res.id, name:nm, phone:ph, addr:"", note:"Khách mới tạo từ app"}); finishCreate(res.id); });
     } else finishCreate(custSel);
   }
   else if (act==="form-doc"){
@@ -2114,7 +2130,7 @@ function orderToSheet(o, ov){
   var base = { MaDon:o.id, NgayTao:o.date, MaKH:o.cust, TenKH:c.name, SDT:c.phone,
     LoaiRem:(TYPES[o.type] ? TYPES[o.type].name : o.type), NgangM:o.w, CaoM:o.h, SoBo:o.qty,
     PhuKien:o.acc || "", ThanhTien:o.total, DaThu:o.collected, TrangThai:o.status,
-    NgayHenLap:o.install, GhiChu:o.note || "", MauSac:o.color || "", AnhMau:o.colorImg || "" };
+    NgayHenLap:o.install, GhiChu:o.note || "", MauSac:o.color || "", AnhMau:o.colorImg || "", DonGia:o.donGia || 0 };
   if (ov) Object.keys(ov).forEach(function(k){ base[k] = ov[k]; });
   return base;
 }
@@ -2153,7 +2169,7 @@ function hydrateFromSheet(resp){
     var o = { id:String(r.MaDon), cust:String(r.MaKH || ""), type:typeIdFromName(r.LoaiRem), w:w, h:h, qty:q,
       area:Math.round(w*h*q*100)/100, acc:r.PhuKien || "", accAmt:parseAccAmt(r.PhuKien),
       total:numV(r.ThanhTien), collected:numV(r.DaThu), status:r.TrangThai || "Báo giá",
-      date:r.NgayTao || "", install:r.NgayHenLap || "", note:r.GhiChu || "", color:r.MauSac || "", colorImg:r.AnhMau || "" };
+      date:r.NgayTao || "", install:r.NgayHenLap || "", note:r.GhiChu || "", color:r.MauSac || "", colorImg:r.AnhMau || "", donGia:numV(r.DonGia) };
     if (o.cust && !cmap[o.cust] && (r.TenKH || r.SDT)){ var nc = {id:o.cust, name:r.TenKH || o.cust, phone:r.SDT || "", addr:"", note:""}; customers.push(nc); cmap[o.cust] = nc; }
     return o;
   });
