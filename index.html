@@ -196,6 +196,13 @@
       /* forms */
       .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
       .fld label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+      .combo{position:relative}
+      .combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:80;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(6,15,36,.22);max-height:264px;overflow:auto;display:none}
+      .combo-list.open{display:block}
+      .combo-item{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line);font-size:14px}
+      .combo-item:last-child{border-bottom:0}
+      .combo-item:active{background:var(--accent-soft)}
+      .combo-item.new{color:var(--accent-ink);font-weight:700}
       .fld input,.fld select,.fld textarea{width:100%}
       .fld .hint{font-size:12px;color:var(--muted);margin-top:4px}
       .calc-box{background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:15px 17px}
@@ -959,10 +966,10 @@ function viewOrderNew(){
   var h = head("Tạo đơn / Báo giá mới", "Giá tính theo kích thước: diện tích (ngang × cao × số bộ) × đơn giá/m² của loại rèm, cộng phụ kiện nếu có. Khách đặt cọc bao nhiêu thì nhập số tiền cọc bấy nhiêu — không cố định tỷ lệ. Ngay tại đây cũng xuất được báo giá & hóa đơn PDF hoặc in khổ A5.", true);
   h += '<div class="grid" style="grid-template-columns:1.25fr .85fr;gap:16px;align-items:start"><div class="card card-pad">';
   h += '<div class="form-grid">'
-    + '<div class="fld"><label>Khách hàng</label><select class="sel" id="f-cust"><option value="" selected disabled hidden>— Chọn khách hàng —</option>' + DB.customers.map(function(c){ return '<option value="' + c.id + '">' + esc(c.name) + ' — ' + esc(c.phone) + '</option>'; }).join("") + '<option value="__new">+ Khách mới…</option></select></div>'
+    + '<div class="fld combo"><label>Khách hàng</label><input class="inp" id="f-cust-q" placeholder="Gõ tên hoặc SĐT để tìm\u2026" autocomplete="off"/><input type="hidden" id="f-cust"/><div class="combo-list" id="f-cust-list"></div></div>'
     + '<div class="fld s3" id="wrap-newname" style="display:none"><label>Tên khách mới</label><input class="inp" id="f-newname" placeholder="VD: Anh Tuấn"/></div>'
     + '<div class="fld s3" id="wrap-newphone" style="display:none"><label>Số điện thoại</label><input class="inp" id="f-newphone" type="tel" placeholder="VD: 0912 345 678"/></div>'
-    + '<div class="fld"><label>Loại rèm</label><select class="sel" id="f-type"><option value=""' + (pt ? '' : ' selected') + ' disabled hidden>— Chọn loại rèm —</option>' + Object.keys(TYPES).filter(function(k){ return !TYPES[k].legacy; }).map(function(k){ return '<option value="' + k + '"' + (pt===k ? ' selected' : '') + '>' + TYPES[k].name + ' — ' + fmt(TYPES[k].price) + '/m²</option>'; }).join("") + '</select></div>'
+    + '<div class="fld combo"><label>Loại rèm</label><input class="inp" id="f-type-q" placeholder="Gõ tên rèm để tìm\u2026" autocomplete="off" value="' + (pt ? esc(TYPES[pt].name) : '') + '"/><input type="hidden" id="f-type" value="' + (pt || '') + '"/><div class="combo-list" id="f-type-list"></div></div>'
     + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="f-price" type="number" min="0" step="1000" placeholder="Giá niêm yết"/><div class="hint">Chỉ điền khi chốt giá khác giá niêm yết.</div></div>'
     + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="f-install" type="text" placeholder="VD: 25/11/2026"/></div>'
     + '<div class="fld s2"><label>Chiều ngang (m)</label><input class="inp" id="f-w" type="number" min="0.3" step="0.1" placeholder="VD: 2.5"/></div>'
@@ -1621,6 +1628,40 @@ function bindOrderEdit(){
   });
   calcEdit();
 }
+function attachCombo(qId, listId, hidId, getItems, onPick){
+  var q = document.getElementById(qId), list = document.getElementById(listId), hid = document.getElementById(hidId);
+  if (!q || !list || !hid) return;
+  function render(){
+    var items = getItems(q.value.trim());
+    list._items = items;
+    list.innerHTML = items.length ? items.map(function(it, i){ return '<div class="combo-item' + (it.id==="__new" ? ' new' : '') + '" data-i="' + i + '">' + it.html + '</div>'; }).join("") : '<div class="combo-item muted">Không có gợi ý phù hợp</div>';
+    list.classList.add("open");
+  }
+  q.addEventListener("focus", render);
+  q.addEventListener("input", function(){
+    if (hid.value){ hid.value = ""; hid.dispatchEvent(new Event("change")); hid.dispatchEvent(new Event("input", {bubbles:true})); }
+    render();
+  });
+  list.addEventListener("mousedown", function(ev){
+    var el = ev.target.closest(".combo-item"); if (!el || !list._items) return;
+    var it = list._items[parseInt(el.getAttribute("data-i"), 10)]; if (!it) return;
+    ev.preventDefault(); onPick(it); list.classList.remove("open");
+  });
+  q.addEventListener("blur", function(){ setTimeout(function(){ list.classList.remove("open"); }, 160); });
+}
+function foldVN(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"); }
+function custComboItems(q){
+  var ql = foldVN(q), qd = q.replace(/\D/g, "");
+  var arr = DB.customers.filter(function(c){ return !ql || foldVN(c.name).indexOf(ql) >= 0 || (qd && String(c.phone || "").replace(/\D/g, "").indexOf(qd) >= 0); }).slice(0, 8)
+    .map(function(c){ return {id:c.id, label:c.name, html:'<b>' + esc(c.name) + '</b><div class="tiny muted">' + esc(c.phone || "") + '</div>'}; });
+  arr.push({id:"__new", label:"", html:'＋ Khách mới' + (q ? ': ' + esc(q) : '…')});
+  return arr;
+}
+function typeComboItems(q){
+  var ql = foldVN(q);
+  return Object.keys(TYPES).filter(function(k){ return !TYPES[k].legacy && (!ql || foldVN(TYPES[k].name).indexOf(ql) >= 0); }).slice(0, 8)
+    .map(function(k){ return {id:k, label:TYPES[k].name, html:'<b>' + esc(TYPES[k].name) + '</b><div class="tiny muted">' + fmt(TYPES[k].price) + '/m²</div>'}; });
+}
 function bindOrderForm(){
   calcOrder();
   ["f-type","f-w","f-h","f-qty","f-acc","f-accqty","f-depamt","f-price"].forEach(function(id){
@@ -1645,6 +1686,18 @@ function bindOrderForm(){
     var on = this.value==="__new" ? "" : "none";
     document.getElementById("wrap-newname").style.display = on;
     document.getElementById("wrap-newphone").style.display = on;
+  });
+  attachCombo("f-cust-q", "f-cust-list", "f-cust", custComboItems, function(it){
+    var hid = document.getElementById("f-cust"), q = document.getElementById("f-cust-q");
+    hid.value = it.id;
+    if (it.id==="__new"){ if (q.value.trim() && !document.getElementById("f-newname").value) document.getElementById("f-newname").value = q.value.trim(); }
+    else q.value = it.label;
+    hid.dispatchEvent(new Event("change"));
+  });
+  attachCombo("f-type-q", "f-type-list", "f-type", typeComboItems, function(it){
+    var hid = document.getElementById("f-type"), q = document.getElementById("f-type-q");
+    hid.value = it.id; q.value = it.label;
+    hid.dispatchEvent(new Event("input", {bubbles:true}));
   });
 }
 /* LƯU Ý BẢN CHÍNH THỨC: Sheet hiện chưa có tab phiếu chi — form chi này tạm lưu trong phiên,
@@ -1847,7 +1900,11 @@ document.addEventListener("click", function(ev){
     if (!r.type){ toast("Vui lòng chọn loại rèm."); return; }
     if (r.area<=0 || r.qty<=0){ toast("Vui lòng nhập kích thước & số bộ hợp lệ."); return; }
     var custSel = document.getElementById("f-cust").value;
-    if (!custSel){ toast("Vui lòng chọn khách hàng trước khi tạo đơn (hoặc chọn '+ Khách mới…')."); return; }
+    if (!custSel){
+      var qTx = document.getElementById("f-cust-q").value.trim();
+      if (qTx){ custSel = "__new"; document.getElementById("f-cust").value = "__new"; if (!document.getElementById("f-newname").value) document.getElementById("f-newname").value = qTx; }
+    }
+    if (!custSel){ toast("Vui lòng chọn khách hàng trước khi tạo đơn (hoặc gõ tên để thêm khách mới)."); return; }
     var depAmt = Math.round(parseFloat(document.getElementById("f-depamt").value)||0); if (depAmt<0) depAmt=0; if (depAmt>r.total) depAmt=r.total; var dep = depAmt>0;
     var installD = document.getElementById("f-install").value.trim();
     var noteD = document.getElementById("f-note").value.trim();
@@ -1887,7 +1944,11 @@ document.addEventListener("click", function(ev){
     } else finishCreate(custSel);
   }
   else if (act==="form-doc"){
-    if (!document.getElementById("f-cust").value){ toast("Vui lòng chọn khách hàng trước khi xuất báo giá / hóa đơn."); return; }
+    if (!document.getElementById("f-cust").value){
+      var qTx2 = document.getElementById("f-cust-q").value.trim();
+      if (qTx2){ document.getElementById("f-cust").value = "__new"; if (!document.getElementById("f-newname").value) document.getElementById("f-newname").value = qTx2; }
+      else { toast("Vui lòng chọn khách hàng trước khi xuất báo giá / hóa đơn."); return; }
+    }
     if (!document.getElementById("f-type").value){ toast("Vui lòng chọn loại rèm trước khi xuất báo giá / hóa đơn."); return; }
     var fo = formDocOrder();
     if (!fo.valid){ toast("Vui lòng nhập kích thước & số bộ hợp lệ trước khi xuất chứng từ."); return; }
