@@ -1541,7 +1541,7 @@ function viewMisa(){
   /* --- Trạng thái kết nối --- */
   h += '<div class="card card-pad" style="margin-bottom:16px"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">'
     + '<span class="misa-mark">M</span>'
-    + '<div style="flex:1;min-width:210px"><h3 style="margin:0">MISA meInvoice</h3><div class="sub">Hóa đơn điện tử &amp; chữ ký số · Môi trường: <b>' + (m.env==="prod" ? "Chính thức" : "Sandbox (thử nghiệm)") + '</b> · Ký số: <b>' + signName(m.sign) + '</b></div></div>'
+    + '<div style="flex:1;min-width:210px"><h3 style="margin:0">MISA meInvoice</h3><div class="sub">Hóa đơn điện tử &amp; chữ ký số · Môi trường: <b>' + (m.env==="prod" ? "Phát hành thật" : "Sandbox (thử nghiệm)") + '</b> · Ký số: <b>' + signName(m.sign) + '</b></div></div>'
     + (m.connected
         ? '<span class="tag green">' + ICONS.check + ' Đã kết nối</span><button class="btn" data-act="misa-disconnect">Ngắt kết nối</button>'
         : '<span class="tag gray">Chưa kết nối</span><button class="btn primary" data-act="misa-test"' + (m.checking ? ' disabled' : '') + '>' + (m.checking ? "Đang kiểm tra kết nối…" : "Kiểm tra kết nối") + '</button>')
@@ -1567,7 +1567,7 @@ function viewMisa(){
     + '<div class="fld"><label>Ký hiệu hóa đơn</label><input class="inp" id="m-serial" value="' + esc(m.serial) + '"/></div>'
     + '<div class="fld"><label>Môi trường kết nối</label><select class="sel" id="m-env">'
     + '<option value="sandbox"' + (m.env==="sandbox" ? " selected" : "") + '>Sandbox — môi trường thử nghiệm của MISA</option>'
-    + '<option value="prod"' + (m.env==="prod" ? " selected" : "") + '>Chính thức — phát hành thật lên cơ quan thuế</option></select></div>'
+    + '<option value="prod"' + (m.env==="prod" ? " selected" : "") + '>Phát hành thật — gửi lên cơ quan thuế</option></select></div>'
     + '</div>'
     + '<p class="small muted" style="margin:12px 0 0">Mẫu số &amp; ký hiệu phải được đăng ký với cơ quan thuế trước khi phát hành. App ID / API key là thông tin bí mật — khóa này được giữ ở phía máy chủ (Apps Script / backend) chứ không nằm trong trang web công khai.</p></div>';
   h += '<div style="display:grid;gap:16px">';
@@ -1844,7 +1844,7 @@ function bindOrderForm(){
   bindLines("f-lines", CREATE_LINES, calcOrder);
   calcOrder();
 }
-/* LƯU Ý BẢN CHÍNH THỨC: Sheet hiện chưa có tab phiếu chi — form chi này tạm lưu trong phiên,
+/* LƯU Ý: Sheet hiện chưa có tab phiếu chi — form chi này tạm lưu trong phiên,
    chưa ghi xuống Sheet (xem mục giới hạn trong DEPLOY.md). */
 function bindFinance(){
   var form = document.getElementById("exp-form");
@@ -2151,7 +2151,7 @@ document.addEventListener("click", function(ev){
     DB.misa.checking = true; render();
     setTimeout(function(){
       DB.misa.checking = false; DB.misa.connected = true;
-      toast("Đã kết nối MISA meInvoice (mô phỏng) — môi trường " + (DB.misa.env==="prod" ? "Chính thức" : "Sandbox") + ".");
+      toast("Đã kết nối MISA meInvoice (mô phỏng) — môi trường " + (DB.misa.env==="prod" ? "Phát hành thật" : "Sandbox") + ".");
       render();
     }, 1100);
   }
@@ -2337,7 +2337,7 @@ render();
 
 <script>
 "use strict";
-/* ================= LỚP DỮ LIỆU BẢN CHÍNH THỨC — Google Sheet qua Apps Script =================
+/* ================= LỚP DỮ LIỆU — Google Sheet qua Apps Script =================
    API_URL khai báo ở đầu script dữ liệu (đầu file). Khi chưa dán link /exec hoặc
    mất kết nối: hiện băng cảnh báo "Chưa kết nối dữ liệu — kiểm tra API_URL" và
    tạm dùng dữ liệu mẫu để xem giao diện; mọi thao tác lưu bị chặn (apiPost trả
