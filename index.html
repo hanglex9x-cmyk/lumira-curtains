@@ -978,7 +978,7 @@ function orderEditModal(o){
     + '<div class="fld s3"><label>Trạng thái</label><select class="sel" id="e-status">' + ORDER_FLOW.map(function(s){ return '<option' + (o.status===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
     + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="e-price" type="number" min="0" step="1000" value="' + (o.donGia ? o.donGia : "") + '" placeholder="Giá niêm yết"/><div class="hint">Chỉ điền khi chốt giá khác giá niêm yết.</div></div>'
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="e-colorimg" type="file" accept="image/*"/><div id="e-colorimg-prev" style="margin-top:6px">' + (o.colorImg ? '<img src="' + o.colorImg + '" style="max-width:110px;max-height:74px;border:1px solid var(--line);border-radius:8px"/>' : '') + '</div><button class="btn small ghost" data-act="colorimg-clear" data-id="e" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
-    + '<div class="fld" style="grid-column:1/-1"><label>Ghi chú</label><input class="inp" id="e-note" value="' + esc(o.note||"") + '" placeholder="Màu vải, vị trí lắp…"/></div>'
+    + '<div class="fld" style="grid-column:1/-1"><label>Ghi chú</label><div class="hint" style="margin-top:6px">Ghi chú theo từng dòng sản phẩm — sửa ở cột Ghi chú trong bảng sản phẩm bên dưới.</div></div>'
     + '</div>';
   h += '<p class="small" id="e-total" style="margin:13px 0 0;font-weight:700"></p>';
   h += '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px"><button class="btn primary" data-act="order-edit-save" data-id="' + o.id + '">' + ICONS.check + ' Lưu thay đổi</button><button class="btn ghost" data-act="close-modal">Hủy</button></div>';
@@ -1023,7 +1023,7 @@ function viewOrderNew(){
     + '<div class="fld s3"><label>Người bán</label><select class="sel" id="f-seller"></select><div class="hint">Tự điền theo tài khoản đăng nhập — đổi nếu người khác lập phiếu.</div></div>'
     + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="f-install" type="text" placeholder="VD: 25/11/2026"/></div>'
     + '<div class="fld" style="grid-column:1/-1"><label>Bảng sản phẩm — mỗi dòng 1 sản phẩm (kích thước nhập theo mm)</label><div id="f-lines"></div><button class="btn small" data-act="line-add" data-id="f" style="margin-top:9px">+ Thêm dòng sản phẩm</button><div class="hint">Gõ tên sản phẩm (có gợi ý), rộng / cao bằng mm — cột SL (m²) và thành tiền tự tính. Khách lấy nhiều sản phẩm khác nhau thì thêm nhiều dòng; tổng tiền đơn = tổng các dòng trong bảng, và in ra đúng bảng này trên đơn đặt hàng / báo giá / hóa đơn.</div></div>'
-    + '<div class="fld"><label>Ghi chú</label><input class="inp" id="f-note" placeholder="Màu vải, vị trí lắp…"/></div>'
+    + '<div class="fld"><label>Ghi chú</label><div class="hint" style="margin-top:6px">Ghi chú theo từng dòng sản phẩm — điền ở cột Ghi chú trong bảng sản phẩm bên dưới (màu vải, vị trí lắp của từng ô cửa…).</div></div>'
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="f-colorimg" type="file" accept="image/*"/><div id="f-colorimg-prev" style="margin-top:6px"></div><button class="btn small ghost" data-act="colorimg-clear" data-id="f" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
     + '</div>';
   h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="number" min="0" step="1000" placeholder="0"/><div class="hint">Khách cọc bao nhiêu nhập bấy nhiêu — không cố định %. Cọc lớn hơn 0: đơn chuyển sang “Đã cọc” và tự tạo lệnh sản xuất. Để 0 nếu khách chưa cọc.</div></div>';
@@ -1105,7 +1105,7 @@ function formDocOrder(){
     type: r.type, w: r.w, h: r.h, qty: r.qty, area: r.area, acc: "", accAmt: 0, segment: document.getElementById("f-segment").value, seller: document.getElementById("f-seller").value,
     total: r.total, donGia: r.donGia||0, collected: Math.max(0, Math.min(depAmt, r.total)), date: todayStr(),
     install: document.getElementById("f-install").value.trim(),
-    note: document.getElementById("f-note").value.trim(), lines: r.lines || [], valid: (r.lines || []).length > 0 };
+    note: "", lines: r.lines || [], valid: (r.lines || []).length > 0 };
 }
 function orderDocOrder(o){
   var c = cust(o.cust);
@@ -1760,7 +1760,7 @@ function refreshLineSums(boxId, arr){
 function renderLines(boxId, arr){
   var box = document.getElementById(boxId); if (!box) return;
   if (!arr.length){ box.innerHTML = '<p class="tiny muted" style="margin:8px 0 0">Chưa có dòng sản phẩm nào — bấm nút thêm dòng bên dưới.</p>'; return; }
-  box.innerHTML = '<div class="lt-wrap"><table class="lt-tbl"><thead><tr><th>Tên sản phẩm</th><th>Rộng (mm)</th><th>Cao (mm)</th><th>SL (m²)</th><th>Đơn giá (đ/m²)</th><th>Thành tiền</th><th>Ghi chú vị trí</th><th></th></tr></thead><tbody>'
+  box.innerHTML = '<div class="lt-wrap"><table class="lt-tbl"><thead><tr><th>Tên sản phẩm</th><th>Rộng (mm)</th><th>Cao (mm)</th><th>SL (m²)</th><th>Đơn giá (đ/m²)</th><th>Thành tiền</th><th>Ghi chú</th><th></th></tr></thead><tbody>'
     + arr.map(lineRowHTML).join("") + '</tbody></table></div>';
   refreshLineSums(boxId, arr);
   freezeTables();
@@ -1925,7 +1925,7 @@ document.addEventListener("click", function(ev){
     var newStatus = document.getElementById("e-status").value;
     if (newStatus==="Hoàn thành") newCollected = er.total;
     var newInstall = document.getElementById("e-install").value.trim() || osv.install;
-    var newNote = document.getElementById("e-note").value.trim();
+    var newNote = osv.note || "";
     var accStrE = osv.acc || "";
     var custE = cust(custSelE);
     apiPost("saveorder", {order:{MaDon:osv.id, NgayTao:osv.date, MaKH:custSelE, TenKH:custE.name, SDT:custE.phone, LoaiRem:(er.lines[0] ? er.lines[0].name : ""), NgangM:er.w, CaoM:er.h, SoBo:er.qty, PhuKien:accStrE, ThanhTien:er.total, DaThu:newCollected, TrangThai:newStatus, NgayHenLap:newInstall, GhiChu:newNote, MauSac:(osv.color||""), AnhMau:EDIT_COLOR_IMG || "", DonGia:er.donGia || 0, DongHang:JSON.stringify(er.lines || []), DoiTuong:document.getElementById("e-segment").value, NguoiBan:document.getElementById("e-seller").value}})
@@ -2065,7 +2065,7 @@ document.addEventListener("click", function(ev){
     if (!custSel){ toast("Vui lòng chọn khách hàng trước khi tạo đơn (hoặc gõ tên để thêm khách mới)."); return; }
     var depAmt = Math.round(parseFloat(document.getElementById("f-depamt").value)||0); if (depAmt<0) depAmt=0; if (depAmt>r.total) depAmt=r.total; var dep = depAmt>0;
     var installD = document.getElementById("f-install").value.trim();
-    var noteD = document.getElementById("f-note").value.trim();
+    var noteD = "";
     var accName = r.accAmt>0 ? (r.acc.name + " × " + fmtN(r.accQty) + " " + r.acc.unit) : "";
     var finishCreate = function(custId){
       var cObj = cust(custId);
