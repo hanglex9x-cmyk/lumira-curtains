@@ -967,16 +967,16 @@ function inferAcc(o){
 }
 function orderEditModal(o){
   var h = '<h3>' + 'Sửa đơn ' + o.id + '</h3>';
-  h += '<p class="sub" style="margin:0 0 13px">Đơn của <b>' + esc(cust(o.cust).name) + '</b> — sửa xong bấm Lưu, thành tiền &amp; công nợ tự tính lại theo số liệu mới.</p>';
+  h += '<p class="sub" style="margin:0 0 13px">Đơn của <b>' + esc(cust(o.cust).name) + '</b></p>';
   h += '<div class="form-grid">'
     + '<div class="fld"><label>Khách hàng</label><select class="sel" id="e-cust">' + DB.customers.map(function(c){ return '<option value="' + c.id + '"' + (o.cust===c.id ? ' selected' : '') + '>' + esc(c.name) + ' — ' + esc(c.phone) + '</option>'; }).join("") + '</select></div>'
     + '<div class="fld"><label>Đối tượng khách</label><select class="sel" id="e-segment">' + SEGMENTS.map(function(s){ return '<option value="' + s + '"' + ((o.segment || "Khách lẻ")===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
     + '<div class="fld"><label>Người bán</label><select class="sel" id="e-seller"></select></div>'
-    + '<div class="fld" style="grid-column:1/-1"><label>Bảng sản phẩm — mỗi dòng 1 sản phẩm (kích thước nhập theo mm)</label><div id="e-lines"></div><button class="btn small" data-act="line-add" data-id="e" style="margin-top:9px">+ Thêm dòng sản phẩm</button><div class="hint">Thành tiền tính theo các dòng trong bảng này, in ra đúng bảng trên đơn đặt hàng / báo giá / hóa đơn.</div></div>'
+    + '<div class="fld" style="grid-column:1/-1"><label>Bảng sản phẩm</label><div id="e-lines"></div><button class="btn small" data-act="line-add" data-id="e" style="margin-top:9px">+ Thêm dòng sản phẩm</button></div>'
     + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="e-install" type="text" value="' + esc(o.install) + '"/></div>'
     + '<div class="fld s3"><label>Đã thu (đ)</label><input class="inp" id="e-collected" type="number" min="0" step="1000" value="' + o.collected + '"/></div>'
     + '<div class="fld s3"><label>Trạng thái</label><select class="sel" id="e-status">' + ORDER_FLOW.map(function(s){ return '<option' + (o.status===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
-    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="e-price" type="number" min="0" step="1000" value="' + (o.donGia ? o.donGia : "") + '" placeholder="Giá niêm yết"/><div class="hint">Chỉ điền khi chốt giá khác giá niêm yết.</div></div>'
+    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="e-price" type="number" min="0" step="1000" value="' + (o.donGia ? o.donGia : "") + '" placeholder="Giá niêm yết"/></div>'
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="e-colorimg" type="file" accept="image/*"/><div id="e-colorimg-prev" style="margin-top:6px">' + (o.colorImg ? '<img src="' + o.colorImg + '" style="max-width:110px;max-height:74px;border:1px solid var(--line);border-radius:8px"/>' : '') + '</div><button class="btn small ghost" data-act="colorimg-clear" data-id="e" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
 
     + '</div>';
@@ -1010,7 +1010,7 @@ function viewOrderNew(){
   CREATE_COLOR_IMG = "";
   CREATE_LINES = [];
   var pt = state.preType;
-  var h = head("Tạo đơn / Báo giá mới", "Điền sản phẩm vào bảng bên dưới: mỗi dòng 1 sản phẩm, kích thước gõ theo mm, máy tự tính m² và thành tiền — đơn có nhiều sản phẩm khác nhau cứ thêm dòng. Khách đặt cọc bao nhiêu thì nhập số tiền cọc bấy nhiêu — không cố định tỷ lệ. Ngay tại đây cũng xuất được báo giá & hóa đơn PDF hoặc in khổ A5.", true);
+  var h = head("Tạo đơn / Báo giá mới", "", true);
   h += '<div class="grid" style="grid-template-columns:1.25fr .85fr;gap:16px;align-items:start"><div class="card card-pad">';
   h += '<div class="form-grid">'
     + '<div class="fld s3 combo"><label>Tên khách hàng</label><input class="inp" id="f-cust-q" placeholder="Gõ tên hoặc SĐT để tìm\u2026" autocomplete="off"/><input type="hidden" id="f-cust"/><div class="combo-list" id="f-cust-list"></div></div>'
@@ -1019,14 +1019,14 @@ function viewOrderNew(){
     + '<div class="fld s3"><label>Đối tượng khách</label><select class="sel" id="f-segment">' + SEGMENTS.map(function(s){ return '<option value="' + s + '">' + s + '</option>'; }).join("") + '</select></div>'
     + '<div class="fld s3" id="wrap-cccd" style="display:none"><label>Số căn cước (CCCD)</label><input class="inp" id="f-cccd" inputmode="numeric" placeholder="VD: 001234567890"/></div>'
     + '<div class="fld s3" id="wrap-mst" style="display:none"><label>Mã số thuế</label><input class="inp" id="f-mst" inputmode="numeric" placeholder="Khách cần xuất hóa đơn mới cần"/></div>'
-    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="f-price" type="number" min="0" step="1000" placeholder="Giá niêm yết"/><div class="hint">Chỉ điền khi chốt giá khác giá niêm yết.</div></div>'
-    + '<div class="fld s3"><label>Người bán</label><select class="sel" id="f-seller"></select><div class="hint">Tự điền theo tài khoản đăng nhập — đổi nếu người khác lập phiếu.</div></div>'
+    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="f-price" type="number" min="0" step="1000" placeholder="Giá niêm yết"/></div>'
+    + '<div class="fld s3"><label>Người bán</label><select class="sel" id="f-seller"></select></div>'
     + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="f-install" type="text" placeholder="VD: 25/11/2026"/></div>'
-    + '<div class="fld" style="grid-column:1/-1"><label>Bảng sản phẩm — mỗi dòng 1 sản phẩm (kích thước nhập theo mm)</label><div id="f-lines"></div><button class="btn small" data-act="line-add" data-id="f" style="margin-top:9px">+ Thêm dòng sản phẩm</button><div class="hint">Gõ tên sản phẩm (có gợi ý), rộng / cao bằng mm — cột SL (m²) và thành tiền tự tính. Khách lấy nhiều sản phẩm khác nhau thì thêm nhiều dòng; tổng tiền đơn = tổng các dòng trong bảng, và in ra đúng bảng này trên đơn đặt hàng / báo giá / hóa đơn.</div></div>'
+    + '<div class="fld" style="grid-column:1/-1"><label>Bảng sản phẩm</label><div id="f-lines"></div><button class="btn small" data-act="line-add" data-id="f" style="margin-top:9px">+ Thêm dòng sản phẩm</button></div>'
 
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="f-colorimg" type="file" accept="image/*"/><div id="f-colorimg-prev" style="margin-top:6px"></div><button class="btn small ghost" data-act="colorimg-clear" data-id="f" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
     + '</div>';
-  h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="number" min="0" step="1000" placeholder="0"/><div class="hint">Khách cọc bao nhiêu nhập bấy nhiêu — không cố định %. Cọc lớn hơn 0: đơn chuyển sang “Đã cọc” và tự tạo lệnh sản xuất. Để 0 nếu khách chưa cọc.</div></div>';
+  h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="number" min="0" step="1000" placeholder="0"/></div>';
   h += '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button class="btn primary" data-act="create-order">' + ICONS.check + ' Tạo đơn hàng</button><button class="btn" data-act="go" data-id="orders">Xem danh sách đơn</button></div>';
   h += '<div class="doc-export"><div class="doc-export-h">' + ICONS.file + ' Báo giá &amp; hóa đơn</div>'
     + '<div class="doc-btns">'
