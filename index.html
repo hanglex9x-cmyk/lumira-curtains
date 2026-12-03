@@ -387,30 +387,33 @@
         .lt-tbl thead th:nth-child(1){z-index:6;background:var(--bg)}
       }
       @media (max-width:760px){
-        .lt-wrap{overflow:visible;max-height:none;border:none;background:transparent;margin-top:4px}
+        .lt-wrap{overflow:visible;max-height:none;border:none;background:transparent;margin-top:2px}
         table.lt-tbl{min-width:0!important}
         .lt-tbl thead{display:none}
-        .lt-tbl tbody tr{display:flex;flex-wrap:wrap;gap:8px;padding:12px;padding-top:34px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px;position:relative}
+        .lt-tbl tbody tr{display:flex;flex-wrap:wrap;gap:6px;padding:6px 2px 10px;border-bottom:1px solid var(--line);position:relative}
         .lt-tbl td{padding:0!important;border-bottom:none!important}
-        .lt-tbl td::before{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:3px}
-        .lt-tbl td:nth-child(1){flex:1 1 100%}
+        .lt-tbl td::before{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-bottom:2px}
+        .lt-tbl td:nth-child(1){flex:1 1 100%;padding-right:34px!important}
         .lt-tbl td:nth-child(1)::before{content:"Tên sản phẩm"}
-        .lt-tbl td:nth-child(2),.lt-tbl td:nth-child(3),.lt-tbl td:nth-child(4),.lt-tbl td:nth-child(5){flex:1 1 calc(50% - 4px)}
+        .lt-tbl td:nth-child(2),.lt-tbl td:nth-child(3),.lt-tbl td:nth-child(4){flex:1 1 calc(33.333% - 4px)}
         .lt-tbl td:nth-child(2)::before{content:"Rộng (mm)"}
         .lt-tbl td:nth-child(3)::before{content:"Cao (mm)"}
-        .lt-tbl td:nth-child(4)::before{content:"SL (m²)"}
-        .lt-tbl td:nth-child(5)::before{content:"Đơn giá (đ/m²)"}
-        .lt-tbl td:nth-child(6){flex:1 1 100%;text-align:right;font-weight:700}
-        .lt-tbl td:nth-child(6)::before{content:"Thành tiền";text-align:right}
-        .lt-tbl td:nth-child(7){flex:1 1 100%}
-        .lt-tbl td:nth-child(7)::before{content:"Ghi chú"}
-        .lt-tbl td:nth-child(8){position:absolute;top:6px;right:6px}
-        .lt-tbl td:nth-child(8)::before{display:none}
-        .lt-tbl .inp{width:100%}
+        .lt-tbl td:nth-child(4)::before{content:"Số lượng"}
+        .lt-tbl td:nth-child(5),.lt-tbl td:nth-child(6),.lt-tbl td:nth-child(7){flex:1 1 calc(33.333% - 4px)}
+        .lt-tbl td:nth-child(5)::before{content:"SL (m²)"}
+        .lt-tbl td:nth-child(6)::before{content:"Đơn giá (đ/m²)"}
+        .lt-tbl td:nth-child(7){text-align:right;font-weight:700}
+        .lt-tbl td:nth-child(7)::before{content:"Thành tiền";text-align:right}
+        .lt-tbl td:nth-child(8){flex:1 1 100%}
+        .lt-tbl td:nth-child(8)::before{content:"Ghi chú"}
+        .lt-tbl td:nth-child(9){position:absolute;top:0;right:0}
+        .lt-tbl td:nth-child(9)::before{display:none}
+        .lt-tbl .inp{width:100%;padding:6px 7px}
         .lt-tbl .ln-name{min-width:0!important}
         .lt-tbl .ln-w,.lt-tbl .ln-h{width:100%!important}
+        .lt-tbl .ln-m2{display:block;border:1px solid var(--line);border-radius:8px;padding:6px 7px;font-weight:600}
       }
-      table.lt-tbl{border-collapse:collapse;min-width:700px;width:100%}
+      table.lt-tbl{border-collapse:collapse;min-width:780px;width:100%}
       .lt-tbl th{font-size:11.5px;text-align:left;padding:7px 6px;background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap;color:var(--muted)}
       .lt-tbl td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
       .lt-tbl tr:last-child td{border-bottom:none}
@@ -958,8 +961,8 @@ function orderModal(o){
     + '</tbody></table>';
   var oLines = validLines(o.lines || []);
   if (oLines.length){
-    h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl" style="min-width:520px"><thead><tr><th>Sản phẩm</th><th class="r">Rộng (mm)</th><th class="r">Cao (mm)</th><th class="r">SL (m²)</th><th>Ghi chú</th></tr></thead><tbody>'
-      + oLines.map(function(L){ return '<tr><td>' + esc(L.name || "") + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + '</td><td>' + esc(L.note || "") + '</td></tr>'; }).join("")
+    h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl" style="min-width:520px"><thead><tr><th>Sản phẩm</th><th class="r">Rộng (mm)</th><th class="r">Cao (mm)</th><th class="r">Số lượng</th><th class="r">SL (m²)</th><th>Ghi chú</th></tr></thead><tbody>'
+      + oLines.map(function(L){ return '<tr><td>' + esc(L.name || "") + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + (Number(L.qty) || 1) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + '</td><td>' + esc(L.note || "") + '</td></tr>'; }).join("")
       + '</tbody></table></div>';
   }
   if (p){
@@ -1169,7 +1172,7 @@ function docHTML(o, kind){
   var docLines = validLines(o.lines || []);
   if (docLines.length){
     docLines.forEach(function(L, i){
-      h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(L.name || t.name) + '</b>' + (L.note ? '<div class="doc-small">' + esc(L.note) + '</div>' : '') + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + ' m²</td><td class="r num">' + fmt(Number(L.price) || 0) + '/m²</td><td class="r num"><b>' + fmt(lineAmt(L)) + '</b></td></tr>';
+      h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(L.name || t.name) + '</b>' + (L.note ? '<div class="doc-small">' + esc(L.note) + '</div>' : '') + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + ' m²' + ((Number(L.qty) || 1) > 1 ? ' (' + (Number(L.qty) || 1) + ' bộ)' : '') + '</td><td class="r num">' + fmt(Number(L.price) || 0) + '/m²</td><td class="r num"><b>' + fmt(lineAmt(L)) + '</b></td></tr>';
     });
     if (o.accAmt>0) h += '<tr><td>' + (docLines.length + 1) + '</td><td><b>Phụ kiện</b><div class="doc-small">' + esc(o.acc) + '</div></td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r num"><b>' + fmt(o.accAmt) + '</b></td></tr>';
   } else {
@@ -1761,7 +1764,7 @@ function typeComboItems(q){
 }
 function fmtC(n){ return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 function fmtQty2(x){ return (Math.round((Number(x) || 0) * 100) / 100).toFixed(2); }
-function lineArea(L){ return (Number(L.wmm) || 0) * (Number(L.hmm) || 0) / 1000000; }
+function lineArea(L){ return (Number(L.wmm) || 0) * (Number(L.hmm) || 0) / 1000000 * (Number(L.qty) || 1); }
 function lineAmt(L){ return Math.round(lineArea(L) * (Number(L.price) || 0)); }
 function validLines(arr){ return (arr || []).filter(function(L){ return (Number(L.wmm) || 0) > 0 && (Number(L.hmm) || 0) > 0; }); }
 function linesTotal(arr){ return validLines(arr).reduce(function(s, L){ return s + lineAmt(L); }, 0); }
@@ -1772,6 +1775,7 @@ function lineRowHTML(L, i){
     + '<td><div class="combo ln-nwrap"><input class="inp ln-name" placeholder="Tên sản phẩm — gõ để gợi ý" value="' + esc(L.name || "") + '" autocomplete="off"/><div class="combo-list ln-list"></div></div></td>'
     + '<td><input class="inp ln-w" type="number" min="0" step="10" value="' + (L.wmm || "") + '" placeholder="1620"/></td>'
     + '<td><input class="inp ln-h" type="number" min="0" step="10" value="' + (L.hmm || "") + '" placeholder="1355"/></td>'
+    + '<td><input class="inp ln-qty" type="number" min="1" step="1" value="' + (L.qty || 1) + '"/></td>'
     + '<td class="ln-m2 num">—</td>'
     + '<td><input class="inp ln-p" type="number" min="0" step="1000" value="' + (L.price || "") + '" placeholder="499000"/></td>'
     + '<td class="ln-amt num">—</td>'
@@ -1792,7 +1796,7 @@ function refreshLineSums(boxId, arr){
 function renderLines(boxId, arr){
   var box = document.getElementById(boxId); if (!box) return;
   if (!arr.length){ box.innerHTML = '<p class="tiny muted" style="margin:8px 0 0">Chưa có dòng sản phẩm nào — bấm nút thêm dòng bên dưới.</p>'; return; }
-  box.innerHTML = '<div class="lt-wrap"><table class="lt-tbl"><thead><tr><th>Tên sản phẩm</th><th>Rộng (mm)</th><th>Cao (mm)</th><th>SL (m²)</th><th>Đơn giá (đ/m²)</th><th>Thành tiền</th><th>Ghi chú</th><th></th></tr></thead><tbody>'
+  box.innerHTML = '<div class="lt-wrap"><table class="lt-tbl"><thead><tr><th>Tên sản phẩm</th><th>Rộng (mm)</th><th>Cao (mm)</th><th>Số lượng</th><th>SL (m²)</th><th>Đơn giá (đ/m²)</th><th>Thành tiền</th><th>Ghi chú</th><th></th></tr></thead><tbody>'
     + arr.map(lineRowHTML).join("") + '</tbody></table></div>';
   refreshLineSums(boxId, arr);
   freezeTables();
@@ -1812,6 +1816,7 @@ function bindLines(boxId, arr, onChange){
     if (ev.target.classList.contains("ln-name")){ L.name = ev.target.value; showLineSuggest(row); }
     else if (ev.target.classList.contains("ln-w")) L.wmm = ev.target.value;
     else if (ev.target.classList.contains("ln-h")) L.hmm = ev.target.value;
+    else if (ev.target.classList.contains("ln-qty")) L.qty = ev.target.value;
     else if (ev.target.classList.contains("ln-p")) L.price = ev.target.value;
     else if (ev.target.classList.contains("ln-note")) L.note = ev.target.value;
     refreshLineSums(boxId, arr); onChange();
@@ -1946,7 +1951,7 @@ document.addEventListener("click", function(ev){
   else if (act==="go"){ go(id); }
   else if (act==="close-modal"){ closeModal(); }
   else if (act==="order-detail"){ var o = orderById(id); if (o) openModal(orderModal(o)); }
-  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", price:L.price || "", note:L.note || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
+  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
   else if (act==="order-edit-save"){
     var osv = orderById(id); if (!osv) return;
     var er = calcEdit();
@@ -2273,7 +2278,7 @@ function orderFormHTML(o){
   if (vls.length){
     vls.forEach(function(L){
       var amt = lineAmt(L); total += amt;
-      rows += row(L.name, fmtC(L.wmm), fmtC(L.hmm), fmtQty2(lineArea(L)), fmtC(L.price), fmtC(amt), L.note);
+      rows += row(L.name, fmtC(L.wmm), fmtC(L.hmm), fmtQty2(lineArea(L)) + ((Number(L.qty) || 1) > 1 ? ' (' + (Number(L.qty) || 1) + ' bộ)' : ''), fmtC(L.price), fmtC(amt), L.note);
     });
   } else {
     var t = TYPES[o.type] || {name: String(o.type || ""), price: 0};
