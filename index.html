@@ -381,9 +381,35 @@
       .of2-signt{font-weight:800;margin-top:4px;font-size:14px}
       .of2-signspace{height:86px}
       .lt-wrap{overflow:auto;max-height:52vh;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
-      .lt-tbl thead th{position:sticky;top:0;z-index:5}
-      .lt-tbl th:nth-child(1),.lt-tbl td:nth-child(1){position:sticky;left:0;z-index:4;background:#fff;box-shadow:6px 0 8px -6px rgba(11,31,77,.25)}
-      .lt-tbl thead th:nth-child(1){z-index:6;background:var(--bg)}
+      @media (min-width:761px){
+        .lt-tbl thead th{position:sticky;top:0;z-index:5}
+        .lt-tbl th:nth-child(1),.lt-tbl td:nth-child(1){position:sticky;left:0;z-index:4;background:#fff;box-shadow:6px 0 8px -6px rgba(11,31,77,.25)}
+        .lt-tbl thead th:nth-child(1){z-index:6;background:var(--bg)}
+      }
+      @media (max-width:760px){
+        .lt-wrap{overflow:visible;max-height:none;border:none;background:transparent;margin-top:4px}
+        table.lt-tbl{min-width:0!important}
+        .lt-tbl thead{display:none}
+        .lt-tbl tbody tr{display:flex;flex-wrap:wrap;gap:8px;padding:12px;padding-top:34px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px;position:relative}
+        .lt-tbl td{padding:0!important;border-bottom:none!important}
+        .lt-tbl td::before{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:3px}
+        .lt-tbl td:nth-child(1){flex:1 1 100%}
+        .lt-tbl td:nth-child(1)::before{content:"Tên sản phẩm"}
+        .lt-tbl td:nth-child(2),.lt-tbl td:nth-child(3),.lt-tbl td:nth-child(4),.lt-tbl td:nth-child(5){flex:1 1 calc(50% - 4px)}
+        .lt-tbl td:nth-child(2)::before{content:"Rộng (mm)"}
+        .lt-tbl td:nth-child(3)::before{content:"Cao (mm)"}
+        .lt-tbl td:nth-child(4)::before{content:"SL (m²)"}
+        .lt-tbl td:nth-child(5)::before{content:"Đơn giá (đ/m²)"}
+        .lt-tbl td:nth-child(6){flex:1 1 100%;text-align:right;font-weight:700}
+        .lt-tbl td:nth-child(6)::before{content:"Thành tiền";text-align:right}
+        .lt-tbl td:nth-child(7){flex:1 1 100%}
+        .lt-tbl td:nth-child(7)::before{content:"Ghi chú"}
+        .lt-tbl td:nth-child(8){position:absolute;top:6px;right:6px}
+        .lt-tbl td:nth-child(8)::before{display:none}
+        .lt-tbl .inp{width:100%}
+        .lt-tbl .ln-name{min-width:0!important}
+        .lt-tbl .ln-w,.lt-tbl .ln-h{width:100%!important}
+      }
       table.lt-tbl{border-collapse:collapse;min-width:700px;width:100%}
       .lt-tbl th{font-size:11.5px;text-align:left;padding:7px 6px;background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap;color:var(--muted)}
       .lt-tbl td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -930,6 +956,12 @@ function orderModal(o){
     + '<tr><td class="muted">Trạng thái</td><td>' + statusTag(o.status) + '</td></tr>'
     + (o.note ? '<tr><td class="muted">Ghi chú</td><td>' + esc(o.note) + '</td></tr>' : '')
     + '</tbody></table>';
+  var oLines = validLines(o.lines || []);
+  if (oLines.length){
+    h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl" style="min-width:520px"><thead><tr><th>Sản phẩm</th><th class="r">Rộng (mm)</th><th class="r">Cao (mm)</th><th class="r">SL (m²)</th><th>Ghi chú</th></tr></thead><tbody>'
+      + oLines.map(function(L){ return '<tr><td>' + esc(L.name || "") + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + '</td><td>' + esc(L.note || "") + '</td></tr>'; }).join("")
+      + '</tbody></table></div>';
+  }
   if (p){
     h += '<div style="margin-top:14px"><b class="small">Lệnh sản xuất ' + p.id + ' — tiến độ ' + prodPct(p) + '%</b><div class="stage-chips" style="margin-top:8px">'
       + STAGES.map(function(s,i){ return '<span class="chip' + (i<p.stage ? ' done' : (i===p.stage ? ' doing' : '')) + '">' + (i+1) + '. ' + esc(s) + '</span>'; }).join("") + '</div>'
@@ -1133,16 +1165,16 @@ function docHTML(o, kind){
     h += '<div>' + msParts.join(' &nbsp;·&nbsp; ') + '</div>';
   }
   h += '<div><span class="doc-lb">Ngày hẹn lắp:</span> ' + esc(o.install || "—") + '</div></div>';
-  h += '<table class="doc-tbl"><thead><tr><th style="width:28px">STT</th><th>Hạng mục</th><th class="r">Số lượng</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr></thead><tbody>';
+  h += '<table class="doc-tbl"><thead><tr><th style="width:26px">STT</th><th>Hạng mục</th><th class="r">Rộng (mm)</th><th class="r">Cao (mm)</th><th class="r">Số lượng</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr></thead><tbody>';
   var docLines = validLines(o.lines || []);
   if (docLines.length){
     docLines.forEach(function(L, i){
-      h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(L.name || t.name) + '</b><div class="doc-small">Kích thước: ' + fmtC(Number(L.wmm) || 0) + ' mm × ' + fmtC(Number(L.hmm) || 0) + ' mm' + (L.note ? ' · ' + esc(L.note) : '') + '</div></td><td class="r num">' + fmtQty2(lineArea(L)) + ' m²</td><td class="r num">' + fmt(Number(L.price) || 0) + '/m²</td><td class="r num"><b>' + fmt(lineAmt(L)) + '</b></td></tr>';
+      h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(L.name || t.name) + '</b>' + (L.note ? '<div class="doc-small">' + esc(L.note) + '</div>' : '') + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + ' m²</td><td class="r num">' + fmt(Number(L.price) || 0) + '/m²</td><td class="r num"><b>' + fmt(lineAmt(L)) + '</b></td></tr>';
     });
-    if (o.accAmt>0) h += '<tr><td>' + (docLines.length + 1) + '</td><td><b>Phụ kiện</b><div class="doc-small">' + esc(o.acc) + '</div></td><td class="r">—</td><td class="r">—</td><td class="r num"><b>' + fmt(o.accAmt) + '</b></td></tr>';
+    if (o.accAmt>0) h += '<tr><td>' + (docLines.length + 1) + '</td><td><b>Phụ kiện</b><div class="doc-small">' + esc(o.acc) + '</div></td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r num"><b>' + fmt(o.accAmt) + '</b></td></tr>';
   } else {
-    h += '<tr><td>1</td><td><b>' + esc(t.name) + '</b><div class="doc-small">Kích thước: ' + o.w + ' m × ' + o.h + ' m/bộ · Tổng diện tích: ' + fmtN(o.area) + ' m²</div></td><td class="r num">' + o.qty + ' bộ</td><td class="r num">' + fmt(unit) + '/m²</td><td class="r num"><b>' + fmt(fabricAmt) + '</b></td></tr>';
-    if (o.accAmt>0) h += '<tr><td>2</td><td><b>Phụ kiện</b><div class="doc-small">' + esc(o.acc) + '</div></td><td class="r">—</td><td class="r">—</td><td class="r num"><b>' + fmt(o.accAmt) + '</b></td></tr>';
+    h += '<tr><td>1</td><td><b>' + esc(t.name) + '</b><div class="doc-small">Tổng diện tích: ' + fmtN(o.area) + ' m²</div></td><td class="r num">' + fmtC(Math.round((Number(o.w) || 0) * 1000)) + '</td><td class="r num">' + fmtC(Math.round((Number(o.h) || 0) * 1000)) + '</td><td class="r num">' + o.qty + ' bộ</td><td class="r num">' + fmt(unit) + '/m²</td><td class="r num"><b>' + fmt(fabricAmt) + '</b></td></tr>';
+    if (o.accAmt>0) h += '<tr><td>2</td><td><b>Phụ kiện</b><div class="doc-small">' + esc(o.acc) + '</div></td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r num"><b>' + fmt(o.accAmt) + '</b></td></tr>';
   }
   h += '</tbody></table>';
   h += '<div class="doc-tot"><div class="doc-trow total"><span>Tổng cộng</span><span class="num">' + fmt(o.total) + '</span></div>';
