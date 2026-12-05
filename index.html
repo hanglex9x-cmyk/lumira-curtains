@@ -1055,6 +1055,7 @@ function orderModal(o){
       + '<p class="tiny muted" style="margin:6px 0 0">Vật tư chính: ' + esc(p.fabric) + ' · Hạn hoàn thiện: ' + p.deadline + '</p></div>';
   }
   h += '<div style="margin-top:16px;border-top:1px dashed var(--line);padding-top:13px"><b class="small">Báo giá &amp; hóa đơn của đơn này</b><div class="doc-bar">'
+    + '<span class="doc-grp"><span class="doc-grp-t">Đơn đặt hàng</span><button class="btn small primary" data-act="order-oform" data-mode="png" data-id="' + o.id + '">Ảnh</button><button class="btn small ghost" data-act="order-oform" data-mode="pdf" data-id="' + o.id + '">PDF</button><button class="btn small ghost" data-act="order-oform" data-mode="view" data-id="' + o.id + '">Xem</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Báo giá</span><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="png" data-id="' + o.id + '">Ảnh</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Hóa đơn</span><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="png" data-id="' + o.id + '">Ảnh</button></span>'
     + '<button class="btn small" data-act="order-form-doc" data-id="' + o.id + '">' + ICONS.print + ' In phiếu ĐƠN ĐẶT HÀNG</button>'
@@ -1105,6 +1106,7 @@ function orderPrintModal(o){
   var h = '<h3>In đơn ' + o.id + ' — ' + esc(TYPES[o.type].name) + '</h3>';
   h += '<p class="sub" style="margin:0 0 12px">' + esc(cust(o.cust).name) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> · Chọn in báo giá hoặc hóa đơn khổ A5, hoặc tải file PDF về máy.</p>';
   h += '<div class="doc-bar">'
+    + '<span class="doc-grp"><span class="doc-grp-t">Đơn đặt hàng</span><button class="btn small primary" data-act="order-oform" data-mode="png" data-id="' + o.id + '">Ảnh</button><button class="btn small ghost" data-act="order-oform" data-mode="pdf" data-id="' + o.id + '">PDF</button><button class="btn small ghost" data-act="order-oform" data-mode="view" data-id="' + o.id + '">Xem</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Báo giá</span><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="png" data-id="' + o.id + '">Ảnh</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Hóa đơn</span><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="png" data-id="' + o.id + '">Ảnh</button></span>'
     + '<button class="btn small" data-act="order-form-doc" data-id="' + o.id + '">' + ICONS.print + ' In ĐƠN ĐẶT HÀNG (A4)</button>'
@@ -1162,8 +1164,9 @@ function viewOrderNew(){
     + '</div>';
   h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="number" min="0" step="1000" placeholder="0"/></div>';
   h += '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button class="btn primary" data-act="create-order">' + ICONS.check + ' Tạo đơn hàng</button><button class="btn" data-act="draft-save">Lưu đơn (nháp)</button><button class="btn" data-act="recent-open">Xem lại</button><button class="btn" data-act="go" data-id="orders">Xem danh sách đơn</button></div>';
-  h += '<div class="doc-export"><div class="doc-export-h">' + ICONS.file + ' Báo giá &amp; hóa đơn</div>'
+  h += '<div class="doc-export"><div class="doc-export-h">' + ICONS.file + ' Báo giá · Hóa đơn · Đơn đặt hàng</div>'
     + '<div class="doc-bar">'
+    + '<span class="doc-grp"><span class="doc-grp-t">Đơn đặt hàng</span><button class="btn small primary" data-act="form-oform" data-mode="png">Ảnh</button><button class="btn small ghost" data-act="form-oform" data-mode="pdf">PDF</button><button class="btn small ghost" data-act="form-oform" data-mode="view">Xem</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Báo giá</span><button class="btn small ghost" data-act="form-doc" data-kind="quote" data-mode="pdf">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="form-doc" data-kind="quote" data-mode="print">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="form-doc" data-kind="quote" data-mode="png">Ảnh</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Hóa đơn</span><button class="btn small ghost" data-act="form-doc" data-kind="invoice" data-mode="pdf">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="form-doc" data-kind="invoice" data-mode="print">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="form-doc" data-kind="invoice" data-mode="png">Ảnh</button></span>'
     + '</div></div>';
@@ -1414,7 +1417,7 @@ function initDocZoom(scope){
   if (!inner) return;
   var k = 1, tx = 0, ty = 0;
   function apply(){ inner.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + k + ")"; }
-  function fit(){ var w = vp.clientWidth || 360; k = Math.min(1, w / 559); tx = Math.max(0, (w - 559 * k) / 2); ty = 10; apply(); }
+  function fit(){ var w = vp.clientWidth || 360; var DW = parseInt(inner.getAttribute("data-w") || "559", 10) || 559; k = Math.min(1, w / DW); tx = Math.max(0, (w - DW * k) / 2); ty = 10; apply(); }
   fit(); setTimeout(fit, 60);
   var pts = {}, lastDist = 0, lastTap = 0;
   function ptsArr(){ return Object.keys(pts).map(function(key){ return pts[key]; }); }
@@ -1461,8 +1464,8 @@ function initDocZoom(scope){
   });
   vp._zoomInit = true;
 }
-function zoomWrapHTML(innerHTML){
-  return '<div class="doc-zoom"><div class="doc-zoom-inner">' + innerHTML + '</div><div class="doc-zoom-bar"><button data-z="out" title="Thu nhỏ">\u2212</button><button data-z="fit">Vừa màn hình</button><button data-z="full">Toàn trang</button><button data-z="in" title="Phóng to">+</button></div></div>';
+function zoomWrapHTML(innerHTML, w){
+  return '<div class="doc-zoom"><div class="doc-zoom-inner" data-w="' + (w || 559) + '"' + (w ? ' style="width:' + w + 'px"' : '') + '>' + innerHTML + '</div>' + '<div class="doc-zoom-bar"><button data-z="out" title="Thu nhỏ">\u2212</button><button data-z="fit">Vừa màn hình</button><button data-z="full">Toàn trang</button><button data-z="in" title="Phóng to">+</button></div></div>';
 }
 function openDocPreview(o, kind){
   DOCCTX = {o: o, kind: kind};
@@ -3382,6 +3385,29 @@ document.addEventListener("click", function(ev){
     else if (mdF==="png") exportDocPNG(fo, el.getAttribute("data-kind"));
     else openDocPreview(fo, el.getAttribute("data-kind"));
   }
+  else if (act==="form-oform"){
+    if (!document.getElementById("f-cust").value){
+      var qTx3 = document.getElementById("f-cust-q").value.trim();
+      if (qTx3){ document.getElementById("f-cust").value = "__new"; }
+      else { toast("Vui lòng chọn khách hàng trước khi xuất đơn đặt hàng."); return; }
+    }
+    var fo2 = formDocOrder();
+    if (!fo2.valid){ toast("Hãy thêm ít nhất 1 dòng sản phẩm có kích thước trong bảng trước khi xuất đơn đặt hàng."); return; }
+    var mdF2 = el.getAttribute("data-mode");
+    if (mdF2==="png") exportOrderFormPNG(fo2);
+    else if (mdF2==="pdf") exportOrderFormPDF(fo2);
+    else openOrderFormPreview(fo2);
+  }
+  else if (act==="order-oform"){
+    var oo2 = orderById(id);
+    if (oo2){
+      var ol3 = orderDocOrder(oo2);
+      var mdO3 = el.getAttribute("data-mode");
+      if (mdO3==="png") exportOrderFormPNG(ol3);
+      else if (mdO3==="pdf") exportOrderFormPDF(ol3);
+      else openOrderFormPreview(ol3);
+    }
+  }
   else if (act==="order-doc"){
     var od = orderById(id);
     if (od){
@@ -3541,13 +3567,14 @@ function openOrderFormPreview(o){
   DOCCTX = {o: o, kind: "orderform"};
   openModal('<h3>ĐƠN ĐẶT HÀNG ' + o.id + ' — khổ A4</h3>'
     + '<p class="sub" style="margin:0 0 12px">' + esc(o.custName) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> — kiểm tra nội dung bên dưới rồi in, tải PDF hoặc tải ảnh gửi khách.</p>'
-    + '<div class="doc-preview"><div style="width:794px">' + orderFormHTML(o) + '</div></div>'
+    + zoomWrapHTML(orderFormHTML(o), 794)
     + '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
-    + '<button class="btn primary" data-act="oform-print-now">' + ICONS.print + ' In đơn A4</button>'
+    + '<button class="btn primary" data-act="oform-png-now">' + ICONS.file + ' Lưu ảnh gửi khách</button>'
+    + '<button class="btn" data-act="oform-print-now">' + ICONS.print + ' In đơn A4</button>'
     + '<button class="btn" data-act="oform-pdf-now">' + ICONS.file + ' Tải file PDF</button>'
-    + '<button class="btn" data-act="oform-png-now">' + ICONS.file + ' Tải file ảnh</button>'
     + '<button class="btn ghost" data-act="close-modal">Đóng</button></div>'
-    + '<p class="tiny muted" style="margin:10px 0 0">Khi in chọn khổ A4, hướng Dọc (Portrait). File ảnh tiện nhất để gửi khách qua Zalo.</p>');
+    + '<p class="tiny muted" style="margin:10px 0 0">Chụm 2 ngón tay để phóng to, kéo để di chuyển; bấm “Toàn trang” để hiện trọn đơn rồi chụp màn hình. Khi in chọn khổ A4, hướng Dọc (Portrait).</p>');
+  initDocZoom(document);
 }
 function printOrderFormNow(){
   if (!DOCCTX || !DOCCTX.o) return;
