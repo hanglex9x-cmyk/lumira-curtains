@@ -1088,8 +1088,12 @@ function orderEditModal(o){
   var h = '<h3>' + 'Sửa đơn ' + o.id + '</h3>';
   h += '<p class="sub" style="margin:0 0 13px">Đơn của <b>' + esc(cust(o.cust).name) + '</b></p>';
   h += '<div class="form-grid">'
-    + '<div class="fld"><label>Khách hàng</label><select class="sel" id="e-cust">' + DB.customers.map(function(c){ return '<option value="' + c.id + '"' + (o.cust===c.id ? ' selected' : '') + '>' + esc(c.name) + ' — ' + esc(c.phone) + '</option>'; }).join("") + '</select></div>'
+    + '<div class="fld s3 combo"><label>Tên khách hàng</label><input class="inp" id="e-cust-q" value="' + esc(cust(o.cust).name) + '" placeholder="Gõ tên hoặc SĐT để tìm…" autocomplete="off"/><input type="hidden" id="e-cust" value="' + o.cust + '"/><div class="combo-list" id="e-cust-list"></div></div>'
+    + '<div class="fld s3"><label>Số điện thoại</label><input class="inp" id="e-phone" type="tel" value="' + esc(cust(o.cust).phone || "") + '" placeholder="VD: 0912 345 678"/></div>'
+    + '<div class="fld s3"><label>Địa chỉ</label><input class="inp" id="e-addr" value="' + esc(cust(o.cust).addr || "") + '" placeholder="Số nhà, đường, phường/xã…"/></div>'
     + '<div class="fld"><label>Đối tượng khách</label><select class="sel" id="e-segment">' + SEGMENTS.map(function(s){ return '<option value="' + s + '"' + ((o.segment || "Khách lẻ")===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
+    + '<div class="fld s3"><label>Số căn cước (CCCD)</label><input class="inp" id="e-cccd" inputmode="numeric" value="' + esc(cust(o.cust).cccd || "") + '"/></div>'
+    + '<div class="fld s3"><label>Mã số thuế</label><input class="inp" id="e-mst" inputmode="numeric" value="' + esc(cust(o.cust).mst || "") + '"/></div>'
     + '<div class="fld"><label>Người bán</label><select class="sel" id="e-seller"></select></div>'
     + '<div class="fld" style="grid-column:1/-1"><label>Bảng sản phẩm</label><div id="e-lines"></div><button class="btn small" data-act="line-add" data-id="e" style="margin-top:9px">+ Thêm dòng sản phẩm</button></div>'
     + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="e-install" type="text" value="' + esc(o.install) + '"/></div>'
@@ -2457,7 +2461,7 @@ function bindOrders(){
   });
   updateOrdBulk();
 }
-var EDIT_ACCAMT = 0;
+var EDIT_ACCAMT = 0, EDIT_CUST_ORIG = "";
 var EDIT_SELLER_TMP = "";
 function calcEdit(){
   var tEl = document.getElementById("e-total");
@@ -2474,6 +2478,23 @@ function calcEdit(){
   return {type:type, w:w, h:hh, qty:qty, area:area, acc:null, accQty:0, accAmt:(EDIT_ACCAMT || 0), total:total, donGia:(cpE>0 ? cpE : 0), lines:vlsE};
 }
 function bindOrderEdit(){
+  attachCombo("e-cust-q", "e-cust-list", "e-cust", custComboItems, function(it){
+    var hid = document.getElementById("e-cust"), q = document.getElementById("e-cust-q");
+    hid.value = it.id;
+    if (it.id==="__new"){
+      document.getElementById("e-phone").value = "";
+      document.getElementById("e-addr").value = "";
+      document.getElementById("e-cccd").value = "";
+      document.getElementById("e-mst").value = "";
+    } else {
+      q.value = it.label;
+      var cc = cust(it.id);
+      document.getElementById("e-phone").value = cc.phone || "";
+      document.getElementById("e-addr").value = cc.addr || "";
+      document.getElementById("e-cccd").value = cc.cccd || "";
+      document.getElementById("e-mst").value = cc.mst || "";
+    }
+  });
   fillSellerSelect(document.getElementById("e-seller"), EDIT_SELLER_TMP || sellerDefault());
   ["e-price"].forEach(function(id){
     var el = document.getElementById(id);
@@ -2802,12 +2823,28 @@ document.addEventListener("click", function(ev){
   else if (act==="go"){ go(id); }
   else if (act==="close-modal"){ closeModal(); }
   else if (act==="order-detail"){ var o = orderById(id); if (o) openModal(orderModal(o)); }
-  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
+  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_CUST_ORIG = oe.cust; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
   else if (act==="order-edit-save"){
     var osv = orderById(id); if (!osv) return;
     var er = calcEdit();
     if (!er || !er.lines.length){ toast("Hãy thêm ít nhất 1 dòng sản phẩm có kích thước trong bảng."); return; }
-    var custSelE = document.getElementById("e-cust").value;
+    var nmE = document.getElementById("e-cust-q").value.trim();
+    if (!nmE){ toast("Vui lòng nhập tên khách hàng."); return; }
+    var hidE = document.getElementById("e-cust").value;
+    var phE2 = document.getElementById("e-phone").value.trim();
+    var adE2 = document.getElementById("e-addr").value.trim();
+    var ccE2 = document.getElementById("e-cccd").value.trim();
+    var msE2 = document.getElementById("e-mst").value.trim();
+    var targetE = "";
+    if (hidE && hidE !== "__new") targetE = hidE;
+    else if (!hidE) targetE = EDIT_CUST_ORIG || "";
+    if (targetE && !cust(targetE)) targetE = "";
+    var cOldE = targetE ? cust(targetE) : null;
+    apiPost("savecustomer", {customer:{MaKH: targetE, TenKH: nmE, SDT: phE2, DiaChi: adE2, CCCD: ccE2, MST: msE2, GhiChu: cOldE ? (cOldE.note || "") : "Khách mới tạo từ app"}}).then(function(resC){
+      if (!apiOk(resC, "lưu thông tin khách")) return;
+      var custSelE = targetE || resC.id;
+      if (targetE){ var cxE = cust(targetE); cxE.name = nmE; cxE.phone = phE2; cxE.addr = adE2; cxE.cccd = ccE2; cxE.mst = msE2; }
+      else DB.customers.push({id: resC.id, name: nmE, phone: phE2, addr: adE2, cccd: ccE2, mst: msE2, note: "Khách mới tạo từ app"});
     var colE = parseInt(document.getElementById("e-collected").value)||0;
     var newCollected = Math.max(0, Math.min(colE, er.total));
     var newStatus = document.getElementById("e-status").value;
@@ -2815,8 +2852,7 @@ document.addEventListener("click", function(ev){
     var newInstall = document.getElementById("e-install").value.trim() || osv.install;
     var newNote = osv.note || "";
     var accStrE = osv.acc || "";
-    var custE = cust(custSelE);
-    apiPost("saveorder", {order:{MaDon:osv.id, NgayTao:osv.date, MaKH:custSelE, TenKH:custE.name, SDT:custE.phone, LoaiRem:(er.lines[0] ? er.lines[0].name : ""), NgangM:er.w, CaoM:er.h, SoBo:er.qty, PhuKien:accStrE, ThanhTien:er.total, DaThu:newCollected, TrangThai:newStatus, NgayHenLap:newInstall, GhiChu:newNote, MauSac:(osv.color||""), AnhMau:EDIT_COLOR_IMG || "", DonGia:er.donGia || 0, DongHang:JSON.stringify(er.lines || []), DoiTuong:document.getElementById("e-segment").value, NguoiBan:document.getElementById("e-seller").value}})
+    apiPost("saveorder", {order:{MaDon:osv.id, NgayTao:osv.date, MaKH:custSelE, TenKH:nmE, SDT:phE2, LoaiRem:(er.lines[0] ? er.lines[0].name : ""), NgangM:er.w, CaoM:er.h, SoBo:er.qty, PhuKien:accStrE, ThanhTien:er.total, DaThu:newCollected, TrangThai:newStatus, NgayHenLap:newInstall, GhiChu:newNote, MauSac:(osv.color||""), AnhMau:EDIT_COLOR_IMG || "", DonGia:er.donGia || 0, DongHang:JSON.stringify(er.lines || []), DoiTuong:document.getElementById("e-segment").value, NguoiBan:document.getElementById("e-seller").value, TrangThaiDon:osv.fulfill || "", ThueSuat:(osv.vatRate > 0 ? osv.vatRate : vatDefault())}})
     .then(function(res){
       if (!apiOk(res, "lưu đơn")) return;
       var postsE = [];
@@ -2840,6 +2876,7 @@ document.addEventListener("click", function(ev){
         toast("Đã lưu đơn " + osv.id + " — thành tiền mới " + fmt(er.total));
         closeModal(); render();
       });
+    });
     });
   }
   else if (act==="order-print"){ var op = orderById(id); if (op) openModal(orderPrintModal(op)); }
