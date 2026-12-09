@@ -463,6 +463,22 @@
     </style>
   </head>
   <body>
+    <div id="login-gate" style="position:fixed;inset:0;z-index:3000;background:#0B1F4D;display:flex;align-items:center;justify-content:center;padding:18px">
+      <div style="background:#fff;border-radius:18px;padding:26px 22px;max-width:360px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.35)">
+        <div style="text-align:center"><div style="font-weight:900;font-size:22px;color:#0B1F4D;letter-spacing:.5px">LUMIRA <span style="color:#C9A227">CURTAINS</span></div>
+        <div style="font-size:12.5px;color:#667">Rèm cao cấp · Thi công trọn gói</div></div>
+        <h3 style="margin:16px 0 4px;font-size:17px">Đăng nhập phần mềm</h3>
+        <p style="margin:0 0 14px;font-size:13px;color:#667;line-height:1.5">Tên đăng nhập là số điện thoại của bạn. Mật khẩu ban đầu cũng là số điện thoại — đăng nhập xong nên đổi mật khẩu riêng ở menu bên trái.</p>
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px">Số điện thoại</label>
+        <input id="lg-user" type="tel" autocomplete="username" placeholder="VD: 0962 298 112" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #ccd;border-radius:10px;font-size:15px;margin-bottom:12px">
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px">Mật khẩu</label>
+        <input id="lg-pass" type="password" autocomplete="current-password" placeholder="Mật khẩu" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #ccd;border-radius:10px;font-size:15px;margin-bottom:12px">
+        <div id="lg-err" style="display:none;color:#B3261E;font-size:13px;margin:0 0 10px"></div>
+        <button id="lg-btn" style="width:100%;padding:13px;border:0;border-radius:10px;background:#0B1F4D;color:#fff;font-size:15px;font-weight:700;cursor:pointer">Đăng nhập</button>
+        <p style="font-size:12px;color:#889;text-align:center;margin:12px 0 0">Quên mật khẩu → liên hệ quản trị 0869 060 080 để cấp lại.</p>
+      </div>
+    </div>
+    <script>try{ if (localStorage.getItem("lumira_session")) document.getElementById("login-gate").style.display = "none"; }catch(e){}</script>
     <div id="app">
       <aside id="sidebar" aria-label="Thanh công cụ"></aside>
       <div id="scrim"></div>
@@ -538,7 +554,7 @@ function fulfillOf(o){
 }
 function fulfillSelectHtml(o){
   var cur = fulfillOf(o);
-  return '<select class="sel fulfill-sel" data-id="' + o.id + '" title="Cập nhật trạng thái đơn ' + o.id + '" style="min-width:132px;padding:8px 9px;font-size:13px;min-height:38px">'
+  return '<select class="sel fulfill-sel" data-id="' + o.id + '"' + (canEditOrder(o) ? '' : ' disabled') + ' title="Cập nhật trạng thái đơn ' + o.id + '" style="min-width:132px;padding:8px 9px;font-size:13px;min-height:38px">'
     + FULFILL_STATES.map(function(s){ return '<option value="' + s + '"' + (s===cur ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select>';
 }
 var SEGMENTS = ["Khách lẻ","Sỉ đại lý","Dự án","Thợ công trình"];
@@ -808,11 +824,20 @@ function renderSidebar(){
     h += '<button class="nav-group-btn" data-act="group" data-id="' + g.id + '">' + ICONS[g.icon] + '<span>' + esc(g.name) + '</span><span class="cnt">' + g.children.length + '</span>' + ICONS.chev + '</button>';
     h += '<div class="nav-children">';
     g.children.forEach(function(c){
+      if (c.id==="commission" && SESSION && !isAdmin()) return;
       h += '<button class="nav-child' + (state.screen===c.id ? " active" : "") + '" data-act="go" data-id="' + c.id + '"><span class="dot"></span><span>' + esc(c.name) + '</span></button>';
     });
     h += '</div></div>';
   });
-  h += '<div class="nav-group' + (state.screen==="settings" ? " open" : "") + '"><button class="nav-group-btn" data-act="go" data-id="settings">' + ICONS.sliders + '<span>Thiết lập &amp; thông tin</span></button></div>';
+  if (!SESSION || isAdmin()) h += '<div class="nav-group' + (state.screen==="settings" ? " open" : "") + '"><button class="nav-group-btn" data-act="go" data-id="settings">' + ICONS.sliders + '<span>Thiết lập &amp; thông tin</span></button></div>';
+  if (SESSION){
+    var iniA = String(SESSION.name || SESSION.user || "?").trim().charAt(0).toUpperCase();
+    h += '<div style="margin:14px 12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff">'
+      + '<div style="display:flex;gap:10px;align-items:center"><span style="width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#0B1F4D;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">' + esc(iniA) + '</span>'
+      + '<div style="min-width:0"><b style="display:block;font-size:13.5px;line-height:1.25">' + esc(SESSION.name || SESSION.user) + '</b>'
+      + '<span class="tiny muted">' + esc(SESSION.phone || SESSION.user) + (SESSION.chucVu ? ' · ' + esc(SESSION.chucVu) : '') + (SESSION.role==='Admin' ? ' · Quản trị' : '') + '</span></div></div>'
+      + '<div style="display:flex;gap:7px;margin-top:10px"><button class="btn small" data-act="changepass">Đổi mật khẩu</button><button class="btn small ghost" data-act="logout">Đăng xuất</button></div></div>';
+  }
   h += '<div class="side-foot"><b>Dữ liệu thật</b><br/>Showroom: Số 73 Phú Mỹ, Hưng Đạo, Quảng Oai, Hà Nội · 8 nhân sự.<br/>Mọi thao tác thêm/sửa được lưu vào Google Sheet của xưởng.</div>';
   document.getElementById("sidebar").innerHTML = h;
 }
@@ -828,6 +853,7 @@ function head(title, sub, isChild){
 function tilesHTML(g){
   var h = '<div class="grid tiles">';
   g.children.forEach(function(c){
+    if (c.id==="commission" && SESSION && !isAdmin()) return;
     h += '<button class="card tile" data-act="go" data-id="' + c.id + '"><span class="ic">' + ICONS[g.icon] + '</span><span><b>' + esc(c.name) + '</b><span>' + esc(c.desc) + '</span></span><span class="arr">' + ICONS.arrowR + '</span></button>';
   });
   return h + '</div>';
@@ -1016,9 +1042,9 @@ function viewOrders(){
       + '<td>' + statusTag(o.status) + '</td><td>' + fulfillSelectHtml(o) + '</td><td class="num">' + o.install + '</td>'
       + '<td class="r"><span class="act-group">'
       + '<button class="act-btn" data-act="order-detail" data-id="' + o.id + '" title="Xem chi tiết đơn ' + o.id + '" aria-label="Xem chi tiết đơn ' + o.id + '">' + ICONS.eye + '</button>'
-      + '<button class="act-btn" data-act="order-edit" data-id="' + o.id + '" title="Sửa đơn ' + o.id + '" aria-label="Sửa đơn ' + o.id + '">' + ICONS.edit + '</button>'
+      + (canEditOrder(o) ? '<button class="act-btn" data-act="order-edit" data-id="' + o.id + '" title="Sửa đơn ' + o.id + '" aria-label="Sửa đơn ' + o.id + '">' + ICONS.edit + '</button>' : '')
       + '<button class="act-btn" data-act="order-print" data-id="' + o.id + '" title="In / xuất PDF đơn ' + o.id + '" aria-label="In hoặc xuất PDF đơn ' + o.id + '">' + ICONS.print + '</button>'
-      + '<button class="act-btn danger" data-act="order-delete" data-id="' + o.id + '" title="Xóa đơn ' + o.id + '" aria-label="Xóa đơn ' + o.id + '">' + ICONS.trash + '</button>'
+      + (isAdmin() ? '<button class="act-btn danger" data-act="order-delete" data-id="' + o.id + '" title="Xóa đơn ' + o.id + '" aria-label="Xóa đơn ' + o.id + '">' + ICONS.trash + '</button>' : '')
       + '</span></td></tr>';
   });
   h += '</tbody></table></div>';
@@ -1063,13 +1089,13 @@ function orderModal(o){
     + '</div></div>';
   h += '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:18px">';
   var idx = ORDER_FLOW.indexOf(o.status);
-  if (idx < ORDER_FLOW.length-1){
+  if (idx < ORDER_FLOW.length-1 && canEditOrder(o)){
     h += '<button class="btn primary" data-act="advance" data-id="' + o.id + '">Chuyển sang: ' + ORDER_FLOW[idx+1] + '</button>';
   }
-  if (debtOf(o)>0 && o.status!=="Báo giá") h += '<button class="btn" data-act="collect" data-id="' + o.id + '">Thu đủ số còn nợ</button>';
-  h += '<button class="btn" data-act="order-edit" data-id="' + o.id + '">' + ICONS.edit + ' Sửa đơn</button>';
+  if (debtOf(o)>0 && o.status!=="Báo giá" && canEditOrder(o)) h += '<button class="btn" data-act="collect" data-id="' + o.id + '">Thu đủ số còn nợ</button>';
+  if (canEditOrder(o)) h += '<button class="btn" data-act="order-edit" data-id="' + o.id + '">' + ICONS.edit + ' Sửa đơn</button>';
   h += '<button class="btn" data-act="order-print" data-id="' + o.id + '">' + ICONS.print + ' In / PDF</button>';
-  h += '<button class="btn danger" data-act="order-delete" data-id="' + o.id + '">' + ICONS.trash + ' Xóa đơn</button>';
+  if (isAdmin()) h += '<button class="btn danger" data-act="order-delete" data-id="' + o.id + '">' + ICONS.trash + ' Xóa đơn</button>';
   h += '<button class="btn ghost" data-act="close-modal">Đóng</button></div>';
   return h;
 }
@@ -2140,7 +2166,7 @@ function viewDebts(){
   if (!list.length){ h += '<div class="card empty">Không có công nợ nào khớp bộ lọc.</div>'; return h; }
   h += '<div class="card tbl-wrap"><table class="tbl"><thead><tr><th style="width:38px"><input type="checkbox" id="debt-all" title="Chọn tất cả đơn đang hiện"></th><th>Đơn</th><th>Khách hàng</th><th>Loại rèm</th><th class="r">Thành tiền</th><th class="r">Đã thu</th><th class="r">Còn nợ</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
   list.forEach(function(o){
-    h += '<tr><td><input type="checkbox" class="debt-chk" data-id="' + o.id + '"' + (DEBT_SEL[o.id] ? ' checked' : '') + '></td><td><b>' + o.id + '</b><div class="tiny muted">Hẹn lắp ' + o.install + '</div></td><td>' + esc(cust(o.cust).name) + '<div class="tiny muted">' + esc(cust(o.cust).phone) + '</div></td><td>' + esc(TYPES[o.type].name) + '</td><td class="r num">' + fmt(o.total) + '</td><td class="r num">' + fmt(o.collected) + '</td><td class="r num" style="color:var(--bad);font-weight:800">' + fmt(debtOf(o)) + '</td><td>' + statusTag(o.status) + '</td><td class="r"><button class="btn small" data-act="collect" data-id="' + o.id + '">Thu đủ</button></td></tr>';
+    h += '<tr><td><input type="checkbox" class="debt-chk" data-id="' + o.id + '"' + (DEBT_SEL[o.id] ? ' checked' : '') + '></td><td><b>' + o.id + '</b><div class="tiny muted">Hẹn lắp ' + o.install + '</div></td><td>' + esc(cust(o.cust).name) + '<div class="tiny muted">' + esc(cust(o.cust).phone) + '</div></td><td>' + esc(TYPES[o.type].name) + '</td><td class="r num">' + fmt(o.total) + '</td><td class="r num">' + fmt(o.collected) + '</td><td class="r num" style="color:var(--bad);font-weight:800">' + fmt(debtOf(o)) + '</td><td>' + statusTag(o.status) + '</td><td class="r">' + (canEditOrder(o) ? '<button class="btn small" data-act="collect" data-id="' + o.id + '">Thu đủ</button>' : '') + '</td></tr>';
   });
   h += '</tbody></table></div>';
   return h;
@@ -2417,6 +2443,7 @@ var SCREENS = { home:viewHome, orders:viewOrders, "order-new":viewOrderNew, cust
   lowstock:viewLowstock, installs:viewInstalls, finance:viewFinance, debts:viewDebts,
   staff:viewStaff, piece:viewPiece, catalog:viewCatalog, settings:viewSettings, misa:viewMisa, media:viewMedia, commission:viewCommission };
 function render(){
+  if (SESSION && !isAdmin() && (state.screen==="commission" || state.screen==="settings")) state.screen = "orders";
   var v = document.getElementById("view");
   if (state.screen.indexOf("g-")===0){ v.innerHTML = viewGroup(state.screen); return; }
   var fn = SCREENS[state.screen] || viewHome;
@@ -2510,6 +2537,7 @@ function bindOrderEdit(){
     }
   });
   fillSellerSelect(document.getElementById("e-seller"), EDIT_SELLER_TMP || sellerDefault());
+  if (SESSION && !isAdmin()){ var esLock = document.getElementById("e-seller"); if (esLock) esLock.disabled = true; }
   ["e-price"].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.addEventListener("input", calcEdit);
@@ -2668,6 +2696,7 @@ function bindOrderForm(){
   var selDef = sellerDefault();
   fillSellerSelect(document.getElementById("f-seller"), selDef);
   document.getElementById("f-seller").addEventListener("change", function(){ try { localStorage.setItem("lumira_seller", this.value); } catch(e) {} });
+  if (SESSION && !isAdmin()){ var fsLock = document.getElementById("f-seller"); if (fsLock){ fsLock.value = selDef; fsLock.disabled = true; } }
   calcOrder();
   ["f-depamt","f-price"].forEach(function(id){
     document.getElementById(id).addEventListener("input", calcOrder);
@@ -2836,6 +2865,9 @@ document.addEventListener("click", function(ev){
   }
   else if (act==="go"){ go(id); }
   else if (act==="close-modal"){ closeModal(); }
+  else if (act==="logout"){ doLogout(); }
+  else if (act==="changepass"){ openChangePass(); }
+  else if (act==="changepass-save"){ doChangePassSave(); }
   else if (act==="order-detail"){ var o = orderById(id); if (o) openModal(orderModal(o)); }
   else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_CUST_ORIG = oe.cust; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
   else if (act==="order-edit-save"){
@@ -3785,6 +3817,8 @@ document.getElementById("scrim").addEventListener("click", function(){
 });
 document.getElementById("modal").addEventListener("click", function(ev){ if (ev.target===this) closeModal(); });
 
+var SESSION = null;
+try { SESSION = JSON.parse(localStorage.getItem("lumira_session") || "null"); } catch(e) { SESSION = null; }
 renderSidebar();
 render();
 </script>
@@ -3796,14 +3830,16 @@ render();
    mất kết nối: hiện băng cảnh báo "Chưa kết nối dữ liệu — kiểm tra API_URL" và
    tạm dùng dữ liệu mẫu để xem giao diện; mọi thao tác lưu bị chặn (apiPost trả
    lỗi) cho tới khi kết nối được. */
-var LUMIRA_USER = (function(){
-  var u = "";
-  try { u = new URLSearchParams(location.search).get("user") || ""; } catch(e) {}
-  if (!u) { try { u = localStorage.getItem("lumira_user") || ""; } catch(e) {} }
-  if (!u) u = "hanglex9x@gmail.com";
-  try { localStorage.setItem("lumira_user", u); } catch(e) {}
-  return u;
-})();
+var LUMIRA_USER = SESSION ? String(SESSION.user || "") : "";
+function sessionDigits(){ return String((SESSION && (SESSION.phone || SESSION.user)) || "").replace(/\D/g, ""); }
+function isAdmin(){ return !!SESSION && SESSION.role === "Admin"; }
+function canEditOrder(o){
+  if (!SESSION) return false;
+  if (isAdmin()) return true;
+  var owner = String((o && o.seller) || "").replace(/\D/g, "");
+  return !!owner && owner === sessionDigits();
+}
+function doLogout(){ try { localStorage.removeItem("lumira_session"); localStorage.removeItem("lumira_user"); } catch(e) {} location.reload(); }
 var API_CONNECTED = false;
 function apiReady(){ return !!API_URL && API_URL.indexOf("<<") !== 0; }
 function todayStr(){ var d = new Date(); function p(n){ return String(n).padStart(2,"0"); } return p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + d.getFullYear(); }
@@ -4011,7 +4047,47 @@ function advanceOrderAPI(o){
       .then(function(r){ if (!r.ok){ toast("Lỗi thu tiền: " + (r.error || "")); return; } run(); });
   } else run();
 }
-window.addEventListener("load", function(){ setTimeout(function(){ loadFromAPI(false); }, 50); });
+window.addEventListener("load", function(){ setTimeout(function(){
+  if (SESSION) { loadFromAPI(false); } else { bindLoginGate(); }
+}, 50); });
+function bindLoginGate(){
+  var gate = document.getElementById("login-gate"); if (gate) gate.style.display = "flex";
+  var btn = document.getElementById("lg-btn"), err = document.getElementById("lg-err");
+  function showErr(m){ if (err){ err.textContent = m; err.style.display = "block"; } }
+  function submit(){
+    var u = (document.getElementById("lg-user").value || "").trim();
+    var p = document.getElementById("lg-pass").value || "";
+    if (!u || !p){ showErr("Nhập số điện thoại và mật khẩu."); return; }
+    btn.disabled = true; btn.textContent = "Đang đăng nhập...";
+    apiPost("login", {phone: u, password: p}).then(function(res){
+      btn.disabled = false; btn.textContent = "Đăng nhập";
+      if (!res || !res.ok){ showErr((res && res.error) || "Đăng nhập thất bại."); return; }
+      SESSION = { user: res.user, role: res.role, name: res.name, chucVu: res.chucVu, maNV: res.maNV, phone: res.phone };
+      try { localStorage.setItem("lumira_session", JSON.stringify(SESSION)); localStorage.setItem("lumira_user", res.user); } catch(e) {}
+      LUMIRA_USER = res.user;
+      if (gate) gate.style.display = "none";
+      toast("Xin chào " + (res.name || "") + "!");
+      loadFromAPI(false);
+    });
+  }
+  if (btn) btn.addEventListener("click", submit);
+  ["lg-user","lg-pass"].forEach(function(id){ var el = document.getElementById(id); if (el) el.addEventListener("keydown", function(ev){ if (ev.key === "Enter") submit(); }); });
+}
+function openChangePass(){
+  openModal('<h3>Đổi mật khẩu</h3><p class="sub" style="margin:0 0 12px">Tài khoản: <b>' + esc(SESSION ? (SESSION.name || SESSION.user) : "") + '</b></p>'
+    + '<div class="fld"><label>Mật khẩu hiện tại</label><input class="inp" type="password" id="cp-old" autocomplete="current-password"></div>'
+    + '<div class="fld" style="margin-top:10px"><label>Mật khẩu mới</label><input class="inp" type="password" id="cp-new" autocomplete="new-password"></div>'
+    + '<div style="display:flex;gap:9px;margin-top:15px"><button class="btn primary" data-act="changepass-save">Lưu mật khẩu mới</button><button class="btn ghost" data-act="close-modal">Hủy</button></div>');
+}
+function doChangePassSave(){
+  var oldP = document.getElementById("cp-old").value || "";
+  var newP = document.getElementById("cp-new").value || "";
+  if (!oldP || !newP){ toast("Nhập đủ mật khẩu hiện tại và mật khẩu mới."); return; }
+  apiPost("changepass", {oldPass: oldP, newPass: newP}).then(function(res){
+    if (!apiOk(res, "đổi mật khẩu")) return;
+    closeModal(); toast("Đã đổi mật khẩu — lần sau đăng nhập bằng mật khẩu mới.");
+  });
+}
 /* Khóa zoom trên mobile như các web app quản lý: chặn pinch-zoom + double-tap zoom, cuộn trang giữ nguyên */
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 document.addEventListener("touchmove", function(e){ if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
