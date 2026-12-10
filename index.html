@@ -545,11 +545,11 @@ var ACCESSORIES = [
 var STAGES = ["Đo & chốt kích thước","Cắt vải","May","Lắp thanh/ray & phụ kiện","Kiểm tra hoàn thiện","Lắp đặt tại nhà khách"];
 var STAGE_WORKER = ["Đỗ Minh Quân","Trần Văn Đức","Lê Thị Hồng","Nguyễn Hữu Thắng","Vũ Thị Mai","Nguyễn Hữu Thắng"];
 var ORDER_FLOW = ["Báo giá","Đã cọc","Đang sản xuất","Chờ lắp đặt","Hoàn thành"];
-var FULFILL_STATES = ["Đặt hàng", "Đặt cọc", "Đã giao hàng", "Đã lắp đặt", "Đã thanh toán"];
+var FULFILL_STATES = ["Đặt hàng", "Đặt hàng và đang sản xuất", "Đã giao hàng", "Đã lắp đặt", "Đã thanh toán"];
 function fulfillOf(o){
-  if (o.fulfill) return o.fulfill;
+  if (o.fulfill) return o.fulfill === "Đặt cọc" ? "Đặt hàng và đang sản xuất" : o.fulfill;
   if (o.total > 0 && o.collected >= o.total) return "Đã thanh toán";
-  if (o.collected > 0) return "Đặt cọc";
+  if (o.collected > 0) return "Đặt hàng và đang sản xuất";
   return "Đặt hàng";
 }
 function fulfillSelectHtml(o){
@@ -1002,7 +1002,7 @@ function orderSellers(){
   return out;
 }
 function viewOrders(){
-  var h = head("Danh sách đơn hàng", "Quy trình: Báo giá → Đặt cọc → Đang sản xuất → Chờ lắp đặt → Hoàn thành. Mỗi dòng có sẵn 4 nút icon ở cột Thao tác: xem chi tiết, sửa đơn, in / xuất PDF và xóa đơn.", true);
+  var h = head("Danh sách đơn hàng", "Quy trình: Báo giá → Đã cọc → Đang sản xuất → Chờ lắp đặt → Hoàn thành. Mỗi dòng có sẵn 4 nút icon ở cột Thao tác: xem chi tiết, sửa đơn, in / xuất PDF và xóa đơn.", true);
   h += '<div class="toolbar"><div class="search-box">' + ICONS.search + '<input id="q" type="search" placeholder="Tìm mã đơn, tên khách, loại rèm…" value="' + esc(state.q) + '"/></div>'
      + '<select class="sel" id="f-status">' + ["Tất cả"].concat(ORDER_FLOW).map(function(s){ return '<option' + (state.fStatus===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select>'
      + '<select class="sel" id="f-oseller"><option value="Tất cả"' + (state.fSeller==="Tất cả" ? ' selected' : '') + '>Tất cả nhân viên</option>' + orderSellers().map(function(s){ return '<option value="' + esc(s) + '"' + (state.fSeller===s ? ' selected' : '') + '>' + esc(s.split(" — ")[0]) + '</option>'; }).join("") + '</select>'
@@ -1087,11 +1087,12 @@ function orderModal(o){
     + '<span class="doc-grp"><span class="doc-grp-t">Hóa đơn</span><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="png" data-id="' + o.id + '">Ảnh</button></span>'
     + '<button class="btn small" data-act="order-form-doc" data-id="' + o.id + '">' + ICONS.print + ' In phiếu ĐƠN ĐẶT HÀNG</button>'
     + '</div></div>';
-  h += '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:18px">';
-  var idx = ORDER_FLOW.indexOf(o.status);
-  if (idx < ORDER_FLOW.length-1 && canEditOrder(o)){
-    h += '<button class="btn primary" data-act="advance" data-id="' + o.id + '">Chuyển sang: ' + ORDER_FLOW[idx+1] + '</button>';
+  if (canEditOrder(o)){
+    h += '<div style="margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b class="small">Trạng thái xử lý đơn</b><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:8px;align-items:center"><select class="sel" id="d-status-sel" style="min-width:200px;flex:1">'
+      + ORDER_FLOW.map(function(s){ return '<option value="' + s + '"' + (s===o.status ? ' selected' : '') + '>' + s + '</option>'; }).join("")
+      + '</select><button class="btn primary" data-act="save-status" data-id="' + o.id + '">Lưu trạng thái</button></div><p class="tiny muted" style="margin:6px 0 0">Chọn trạng thái bất kỳ trong danh sách rồi nhấn Lưu — không cần chuyển từng bước.</p></div>';
   }
+  h += '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:18px">';
   if (debtOf(o)>0 && o.status!=="Báo giá" && canEditOrder(o)) h += '<button class="btn" data-act="collect" data-id="' + o.id + '">Thu đủ số còn nợ</button>';
   if (canEditOrder(o)) h += '<button class="btn" data-act="order-edit" data-id="' + o.id + '">' + ICONS.edit + ' Sửa đơn</button>';
   h += '<button class="btn" data-act="order-print" data-id="' + o.id + '">' + ICONS.print + ' In / PDF</button>';
@@ -3283,7 +3284,7 @@ document.addEventListener("click", function(ev){
       closeModal(); render();
     });
   }
-  else if (act==="advance"){ var o2 = orderById(id); if (o2){ advanceOrderAPI(o2); } }
+  else if (act==="save-status"){ var o2 = orderById(id); var selS = document.getElementById("d-status-sel"); if (o2 && selS){ if (selS.value === o2.status){ toast("Đơn đang ở trạng thái này rồi."); } else setOrderStatusAPI(o2, selS.value); } }
   else if (act==="collect"){ var o3 = orderById(id); if (o3 && debtOf(o3)>0){
     apiPost("thu", {MaDon:o3.id, SoTien:debtOf(o3), HinhThuc:"Chuyển khoản", GhiChu:"Thu đủ số còn nợ"})
     .then(function(res){ if (!apiOk(res, "thu tiền")) return; o3.collected = o3.total; toast("Đã thu đủ đơn " + o3.id + ": " + fmt(o3.total)); closeModal(); render(); });
@@ -3413,13 +3414,13 @@ document.addEventListener("click", function(ev){
     var accName = r.accAmt>0 ? (r.acc.name + " × " + fmtN(r.accQty) + " " + r.acc.unit) : "";
     var finishCreate = function(custId){
       var cObj = cust(custId);
-      apiPost("saveorder", {order:{MaDon:"", NgayTao:todayStr(), MaKH:custId, TenKH:cObj.name, SDT:cObj.phone, LoaiRem:(r.lines[0] ? r.lines[0].name : ""), NgangM:r.w, CaoM:r.h, SoBo:r.qty, PhuKien:accName, ThanhTien:r.total, DaThu:0, TrangThai:(dep ? "Đã cọc" : "Báo giá"), NgayHenLap:installD, GhiChu:noteD, MauSac:"", AnhMau:CREATE_COLOR_IMG || "", DonGia:r.donGia || 0, DongHang:JSON.stringify(r.lines || []), DoiTuong:document.getElementById("f-segment").value, NguoiBan:document.getElementById("f-seller").value, TrangThaiDon:(dep ? "Đặt cọc" : "Đặt hàng"), ThueSuat:vatDefault()}})
+      apiPost("saveorder", {order:{MaDon:"", NgayTao:todayStr(), MaKH:custId, TenKH:cObj.name, SDT:cObj.phone, LoaiRem:(r.lines[0] ? r.lines[0].name : ""), NgangM:r.w, CaoM:r.h, SoBo:r.qty, PhuKien:accName, ThanhTien:r.total, DaThu:0, TrangThai:(dep ? "Đã cọc" : "Báo giá"), NgayHenLap:installD, GhiChu:noteD, MauSac:"", AnhMau:CREATE_COLOR_IMG || "", DonGia:r.donGia || 0, DongHang:JSON.stringify(r.lines || []), DoiTuong:document.getElementById("f-segment").value, NguoiBan:document.getElementById("f-seller").value, TrangThaiDon:(dep ? "Đặt hàng và đang sản xuất" : "Đặt hàng"), ThueSuat:vatDefault()}})
       .then(function(res){
         if (!apiOk(res, "tạo đơn")) return;
         var oid = res.id;
         var no = {id:oid, cust:custId, type:typeIdFromName(r.lines[0] ? r.lines[0].name : ""), w:r.w, h:r.h, qty:r.qty, area:r.area, acc:accName, accAmt:r.accAmt, total:r.total,
                   collected:depAmt, status:(dep ? "Đã cọc" : "Báo giá"), segment:document.getElementById("f-segment").value, seller:document.getElementById("f-seller").value,
-                  fulfill:(dep ? "Đặt cọc" : "Đặt hàng"), date:todayStr(), install:installD, note:noteD, color:"", colorImg:CREATE_COLOR_IMG || "", donGia:r.donGia || 0, lines:r.lines || []};
+                  fulfill:(dep ? "Đặt hàng và đang sản xuất" : "Đặt hàng"), date:todayStr(), install:installD, note:noteD, color:"", colorImg:CREATE_COLOR_IMG || "", donGia:r.donGia || 0, lines:r.lines || []};
         DB.orders.unshift(no);
         var after = function(){
           draftClear();
@@ -3819,8 +3820,7 @@ document.getElementById("modal").addEventListener("click", function(ev){ if (ev.
 
 var SESSION = null;
 try { SESSION = JSON.parse(localStorage.getItem("lumira_session") || "null"); } catch(e) { SESSION = null; }
-renderSidebar();
-render();
+try { renderSidebar(); render(); } catch(e) {}
 </script>
 
 <script>
@@ -3946,7 +3946,7 @@ function hydrateFromSheet(resp){
     var o = { id:String(r.MaDon), cust:String(r.MaKH || ""), type:typeIdFromName(r.LoaiRem), w:w, h:h, qty:q,
       area:Math.round(w*h*q*100)/100, acc:r.PhuKien || "", accAmt:parseAccAmt(r.PhuKien),
       total:numV(r.ThanhTien), collected:numV(r.DaThu), status:r.TrangThai || "Báo giá",
-      date:r.NgayTao || "", install:r.NgayHenLap || "", note:r.GhiChu || "", color:r.MauSac || "", colorImg:r.AnhMau || "", donGia:numV(r.DonGia), lines:parseLines(r.DongHang), segment:r.DoiTuong || "Khách lẻ", seller:r.NguoiBan || "", fulfill:r.TrangThaiDon || "", vatRate:parseFloat(r.ThueSuat) || 0 };
+      date:r.NgayTao || "", install:r.NgayHenLap || "", note:r.GhiChu || "", color:r.MauSac || "", colorImg:r.AnhMau || "", donGia:numV(r.DonGia), lines:parseLines(r.DongHang), segment:r.DoiTuong || "Khách lẻ", seller:r.NguoiBan || "", fulfill:(r.TrangThaiDon === "Đặt cọc" ? "Đặt hàng và đang sản xuất" : (r.TrangThaiDon || "")), vatRate:parseFloat(r.ThueSuat) || 0 };
     if (o.cust && !cmap[o.cust] && (r.TenKH || r.SDT)){ var nc = {id:o.cust, name:r.TenKH || o.cust, phone:r.SDT || "", addr:"", note:""}; customers.push(nc); cmap[o.cust] = nc; }
     return o;
   });
@@ -4016,35 +4016,45 @@ function loadFromAPI(manual){
 }
 /* Chuyển trạng thái đơn (nút trong chi tiết đơn): ghi Sheet trước — gồm phiếu thu
    cọc/hoàn thành nếu có — đạt hết mới đổi giao diện bằng advanceOrder() của demo. */
-function advanceOrderAPI(o){
-  var idx = ORDER_FLOW.indexOf(o.status);
-  if (idx < 0 || idx >= ORDER_FLOW.length - 1) return;
-  var next = ORDER_FLOW[idx + 1];
+function setOrderStatusAPI(o, target){
+  if (ORDER_FLOW.indexOf(target) < 0 || target === o.status) return;
   var newCollected = o.collected;
-  if (next === "Hoàn thành") newCollected = o.total;
+  if (target === "Hoàn thành") newCollected = o.total;
   var run = function(){
     var p = prodOf(o.id);
-    var posts = [ apiPost("saveorder", {order: orderToSheet(o, {TrangThai:next, DaThu:newCollected})}) ];
-    if (next === "Đang sản xuất" && !p){
+    var posts = [ apiPost("saveorder", {order: orderToSheet(o, {TrangThai:target, DaThu:newCollected})}) ];
+    if (target === "Đang sản xuất" && !p){
       var nid = "LSX-" + String(DB.prod.length + 1).padStart(2,"0");
       posts.push(apiPost("updatelenh", {lenh:{MaLenh:nid, MaDon:o.id, CongDoan:STAGES[0], TienDo:0, HanXong:o.install, TrangThai:"Chưa bắt đầu", GhiChu:TYPES[o.type].name + " — theo định mức đơn " + o.id}}));
     }
-    if (next === "Chờ lắp đặt" && p && p.stage < 5){
+    if (target === "Chờ lắp đặt" && p && p.stage < 5){
       posts.push(apiPost("updatelenh", {lenh:{MaLenh:p.id, MaDon:o.id, TienDo:83, CongDoan:STAGES[5], TrangThai:"Đang thực hiện"}}));
     }
-    if (next === "Hoàn thành"){
+    if (target === "Hoàn thành"){
       if (p) posts.push(apiPost("updatelenh", {lenh:{MaLenh:p.id, MaDon:o.id, TienDo:100, CongDoan:"Hoàn thành", TrangThai:"Hoàn thành"}}));
       DB.installs.filter(function(i){ return i.order === o.id; }).forEach(function(i){ posts.push(apiPost("saveinstall", {install: installToSheet(i, {TrangThai:"Đã lắp xong"})})); });
     }
     Promise.all(posts).then(function(rs){
       var bad = rs.find(function(r){ return !r.ok; });
-      if (bad){ toast("Lỗi chuyển trạng thái: " + (bad.error || "")); return; }
-      advanceOrder(o); closeModal(); render();
+      if (bad){ toast("Lỗi cập nhật trạng thái: " + (bad.error || "")); return; }
+      o.status = target;
+      if (target === "Đang sản xuất" && !prodOf(o.id)){
+        var n = DB.prod.length + 1;
+        DB.prod.push({id:"LSX-" + String(n).padStart(2,"0"), order:o.id, stage:0, fabric:TYPES[o.type].name + " — theo định mức đơn " + o.id, deadline:o.install});
+      }
+      if (target === "Chờ lắp đặt"){ var pq = prodOf(o.id); if (pq && pq.stage < 5) pq.stage = 5; }
+      if (target === "Hoàn thành"){
+        o.collected = o.total;
+        var p2 = prodOf(o.id); if (p2) p2.stage = 6;
+        DB.installs.forEach(function(i){ if (i.order === o.id) i.status = "Đã lắp xong"; });
+      }
+      toast("Đã cập nhật trạng thái đơn " + o.id + ": " + target);
+      openModal(orderModal(o)); render();
     });
   };
   if (newCollected > o.collected){
-    apiPost("thu", {MaDon:o.id, SoTien:newCollected - o.collected, HinhThuc:"Chuyển khoản", GhiChu:(next === "Hoàn thành" ? "Thu đủ khi hoàn thành đơn" : "Thu cọc")})
-      .then(function(r){ if (!r.ok){ toast("Lỗi thu tiền: " + (r.error || "")); return; } run(); });
+    apiPost("thu", {MaDon:o.id, SoTien:newCollected - o.collected, HinhThuc:"Chuyển khoản", GhiChu:"Thu đủ khi hoàn thành đơn"})
+      .then(function(r){ if (!r.ok){ toast("Lỗi thu tiền: " + (r.error || "")); return; } o.collected = newCollected; run(); });
   } else run();
 }
 window.addEventListener("load", function(){ setTimeout(function(){
