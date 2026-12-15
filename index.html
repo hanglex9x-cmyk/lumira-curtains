@@ -1133,7 +1133,6 @@ function orderEditModal(o){
     + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="e-install" type="text" value="' + esc(o.install) + '"/></div>'
     + '<div class="fld s3"><label>Đã thu (đ)</label><input class="inp" id="e-collected" type="number" min="0" step="1000" value="' + o.collected + '"/></div>'
     + '<div class="fld s3"><label>Trạng thái</label><select class="sel" id="e-status">' + ORDER_FLOW.map(function(s){ return '<option' + (o.status===s ? ' selected' : '') + '>' + s + '</option>'; }).join("") + '</select></div>'
-    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="e-price" type="number" min="0" step="1000" value="' + (o.donGia ? o.donGia : "") + '" placeholder="Giá niêm yết"/></div>'
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="e-colorimg" type="file" accept="image/*"/><div id="e-colorimg-prev" style="margin-top:6px">' + (o.colorImg ? '<img src="' + o.colorImg + '" style="max-width:110px;max-height:74px;border:1px solid var(--line);border-radius:8px"/>' : '') + '</div><button class="btn small ghost" data-act="colorimg-clear" data-id="e" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
 
     + '</div>';
@@ -1194,7 +1193,6 @@ function viewOrderNew(){
     + '<div class="fld s3"><label>Đối tượng khách</label><select class="sel" id="f-segment">' + SEGMENTS.map(function(s){ return '<option value="' + s + '">' + s + '</option>'; }).join("") + '</select></div>'
     + '<div class="fld s3" id="wrap-cccd" style="display:none"><label>Số căn cước (CCCD)</label><input class="inp" id="f-cccd" inputmode="numeric" placeholder="VD: 001234567890"/></div>'
     + '<div class="fld s3" id="wrap-mst" style="display:none"><label>Mã số thuế</label><input class="inp" id="f-mst" inputmode="numeric" placeholder="Khách cần xuất hóa đơn mới cần"/></div>'
-    + '<div class="fld s3"><label>Đơn giá tự điền (đ/m²)</label><input class="inp" id="f-price" type="number" min="0" step="1000" placeholder="Giá niêm yết"/></div>'
     + '<div class="fld s3"><label>Người bán</label><select class="sel" id="f-seller"></select></div>'
     + '<div class="fld s3"><label>Ngày hẹn lắp</label><input class="inp" id="f-install" type="text" placeholder="VD: 25/11/2026"/></div>'
     + '<div class="fld" style="grid-column:1/-1"><label>Bảng sản phẩm</label><div id="f-lines"></div><button class="btn small" data-act="line-add" data-id="f" style="margin-top:9px">+ Thêm dòng sản phẩm</button></div>'
@@ -1216,10 +1214,8 @@ function viewOrderNew(){
 }
 function calcOrder(){
   var type = "";
-  var cpEl = document.getElementById("f-price");
-  var cp = cpEl ? (parseFloat(cpEl.value)||0) : 0;
-  var unit = cp>0 ? cp : 0;
   var vls = validLines(CREATE_LINES);
+  var unit = vls.length ? (parseFloat(vls[0].price)||0) : 0;
   var fabric = linesTotal(CREATE_LINES);
   var area = Math.round(linesArea(CREATE_LINES) * 100) / 100;
   var total = fabric;
@@ -1234,7 +1230,7 @@ function calcOrder(){
   if (depAmt < 0) depAmt = 0; if (depAmt > total) depAmt = total;
   document.getElementById("c-dep").textContent = fmt(depAmt);
   document.getElementById("c-rest").textContent = fmt(total - depAmt);
-  return {type:type, w:w, h:hh, qty:qty, area:area, acc:null, accQty:0, accAmt:0, total:total, donGia:(cp>0 ? cp : 0), unit:unit, lines:vls};
+  return {type:type, w:w, h:hh, qty:qty, area:area, acc:null, accQty:0, accAmt:0, total:total, donGia:unit, unit:unit, lines:vls};
 }
 
 /* ================= BÁO GIÁ & HÓA ĐƠN — xuất PDF / in A5 ================= */
@@ -2558,7 +2554,6 @@ function calcEdit(){
   var tEl = document.getElementById("e-total");
   if (!tEl) return null;
   var type = "";
-  var cpE = parseFloat(document.getElementById("e-price").value)||0;
   var vlsE = validLines(EDIT_LINES);
   var area = Math.round(linesArea(EDIT_LINES) * 100) / 100;
   var total = linesTotal(EDIT_LINES) + (EDIT_ACCAMT || 0);
@@ -2566,7 +2561,7 @@ function calcEdit(){
   var hh = vlsE.length ? (Number(vlsE[0].hmm) || 0) / 1000 : 0;
   var qty = vlsE.length ? 1 : 0;
   tEl.textContent = "Thành tiền mới: " + fmt(total) + " · Tổng diện tích " + fmtN(area) + " m²" + (EDIT_ACCAMT > 0 ? " (gồm phụ kiện cũ " + fmt(EDIT_ACCAMT) + " giữ nguyên)" : "");
-  return {type:type, w:w, h:hh, qty:qty, area:area, acc:null, accQty:0, accAmt:(EDIT_ACCAMT || 0), total:total, donGia:(cpE>0 ? cpE : 0), lines:vlsE};
+  return {type:type, w:w, h:hh, qty:qty, area:area, acc:null, accQty:0, accAmt:(EDIT_ACCAMT || 0), total:total, donGia:(vlsE.length ? (parseFloat(vlsE[0].price)||0) : 0), lines:vlsE};
 }
 function bindOrderEdit(){
   attachCombo("e-cust-q", "e-cust-list", "e-cust", custComboItems, function(it){
@@ -2588,10 +2583,6 @@ function bindOrderEdit(){
   });
   fillSellerSelect(document.getElementById("e-seller"), EDIT_SELLER_TMP || sellerDefault());
   if (SESSION && !isAdmin()){ var esLock = document.getElementById("e-seller"); if (esLock) esLock.disabled = true; }
-  ["e-price"].forEach(function(id){
-    var el = document.getElementById(id);
-    if (el) el.addEventListener("input", calcEdit);
-  });
   renderLines("e-lines", EDIT_LINES);
   bindLines("e-lines", EDIT_LINES, calcEdit);
   var segE = document.getElementById("e-segment");
@@ -2748,7 +2739,7 @@ function bindOrderForm(){
   document.getElementById("f-seller").addEventListener("change", function(){ try { localStorage.setItem("lumira_seller", this.value); } catch(e) {} });
   if (SESSION && !isAdmin()){ var fsLock = document.getElementById("f-seller"); if (fsLock){ fsLock.value = selDef; fsLock.disabled = true; } }
   calcOrder();
-  ["f-depamt","f-price"].forEach(function(id){
+  ["f-depamt"].forEach(function(id){
     document.getElementById(id).addEventListener("input", calcOrder);
   });
   attachCombo("f-cust-q", "f-cust-list", "f-cust", custComboItems, function(it){
@@ -2789,7 +2780,6 @@ function bindOrderForm(){
     if (D.custId){ document.getElementById("wrap-cccd").style.display = ""; document.getElementById("wrap-mst").style.display = ""; }
     document.getElementById("f-cccd").value = D.cccd || "";
     document.getElementById("f-mst").value = D.mst || "";
-    document.getElementById("f-price").value = D.price || "";
     if (D.seller) document.getElementById("f-seller").value = D.seller;
     document.getElementById("f-install").value = D.install || "";
     document.getElementById("f-depamt").value = D.depamt || "";
@@ -3413,7 +3403,7 @@ document.addEventListener("click", function(ev){
       custQ: document.getElementById("f-cust-q").value, custId: document.getElementById("f-cust").value,
       phone: document.getElementById("f-phone").value, addr: document.getElementById("f-addr").value,
       segment: document.getElementById("f-segment").value, cccd: document.getElementById("f-cccd").value,
-      mst: document.getElementById("f-mst").value, price: document.getElementById("f-price").value,
+      mst: document.getElementById("f-mst").value,
       seller: document.getElementById("f-seller").value, install: document.getElementById("f-install").value,
       depamt: document.getElementById("f-depamt").value,
       lines: CREATE_LINES.map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}; }),
@@ -3581,8 +3571,8 @@ document.addEventListener("click", function(ev){
     var isE = id === "e";
     var arrL = isE ? EDIT_LINES : CREATE_LINES;
     var tPr = "";
-    var ppEl = document.getElementById(isE ? "e-price" : "f-price");
-    var ppV = ppEl ? (parseFloat(ppEl.value) || 0) : 0;
+    var lastL = arrL.length ? arrL[arrL.length - 1] : null;
+    var ppV = lastL ? (parseFloat(lastL.price) || 0) : 0;
     if (ppV > 0) tPr = ppV;
     arrL.push({name: "", wmm: "", hmm: "", price: tPr || "", note: ""});
     renderLines(isE ? "e-lines" : "f-lines", arrL);
