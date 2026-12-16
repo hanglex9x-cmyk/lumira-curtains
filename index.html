@@ -427,6 +427,18 @@
         .cs-tbl td:nth-child(5)::before{content:"Thành tiền";text-align:right}
         .cs-tbl td:nth-child(6){position:absolute;top:0;right:0}
         .cs-tbl td:nth-child(6)::before{display:none}
+        .dt-tbl{min-width:0!important}
+        .dt-tbl thead{display:none}
+        .dt-tbl tbody tr{display:flex;flex-wrap:wrap;gap:5px 10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+        .dt-tbl td{padding:0!important;border-bottom:none!important;text-align:left!important}
+        .dt-tbl td::before{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-bottom:1px}
+        .dt-tbl td.dt-name{flex:1 1 100%;font-weight:700}
+        .dt-tbl td.dt-name::before{display:none}
+        .dt-tbl td[data-l]{flex:1 1 calc(25% - 8px)}
+        .dt-tbl td[data-l]::before{content:attr(data-l)}
+        .dt-tbl td.dt-note{flex:1 1 100%}
+        .dt-tbl td.dt-note::before{content:"Ghi chú"}
+        .dt-tbl td.dt-note-empty{display:none}
         .lt-tbl .inp{width:100%;padding:6px 7px}
         .lt-tbl .ln-name{min-width:0!important}
         .lt-tbl .ln-w,.lt-tbl .ln-h{width:100%!important}
@@ -1072,11 +1084,15 @@ function viewOrders(){
 function orderModal(o){
   var p = prodOf(o.id);
   var vbM = vatBreakdown(orderDocOrder(o));
+  var oLines0 = validLines(o.lines || []);
+  var priceSet = {}; oLines0.forEach(function(L){ priceSet[Number(L.price) || 0] = 1; });
+  var priceKeys = Object.keys(priceSet);
+  var donGiaTxt = oLines0.length ? (priceKeys.length === 1 ? fmt(Number(priceKeys[0])) + ' / m²' : 'Theo từng dòng bên dưới') : fmt(TYPES[o.type].price) + ' / m²';
   var h = '<h3>Đơn ' + o.id + ' — ' + esc(TYPES[o.type].name) + '</h3>';
   h += '<p class="sub" style="margin:0 0 12px">' + esc(cust(o.cust).name) + ' · ' + esc(cust(o.cust).phone) + '<br/>' + esc(cust(o.cust).addr) + '</p>';
   h += '<table class="tbl" style="min-width:0"><tbody>'
     + '<tr><td class="muted">Kích thước</td><td class="num"><b>' + o.w + ' m × ' + o.h + ' m × ' + o.qty + ' bộ</b> = ' + fmtN(o.area) + ' m²</td></tr>'
-    + '<tr><td class="muted">Đơn giá</td><td class="num">' + fmt(TYPES[o.type].price) + ' / m²</td></tr>'
+    + '<tr><td class="muted">Đơn giá</td><td class="num">' + donGiaTxt + '</td></tr>'
     + (o.accAmt ? '<tr><td class="muted">Phụ kiện</td><td>' + esc(o.acc) + ' — <span class="num">' + fmt(o.accAmt) + '</span></td></tr>' : '')
     + '<tr><td class="muted">Thành tiền</td><td class="money num">' + fmt(o.total) + '</td></tr>'
     + '<tr><td class="muted">Đã thu</td><td class="num">' + fmt(o.collected) + (debtOf(o)>0 ? ' · <span style="color:var(--bad);font-weight:700">còn nợ ' + fmt(debtOf(o)) + '</span>' : ' · <span style="color:var(--ok)">đã thu đủ</span>') + '</td></tr>'
@@ -1088,14 +1104,14 @@ function orderModal(o){
     + '</tbody></table>';
   var oLines = validLines(o.lines || []);
   if (oLines.length){
-    h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl" style="min-width:520px"><thead><tr><th>Sản phẩm</th><th class="r">Rộng (mm)</th><th class="r">Cao (mm)</th><th class="r">Số lượng</th><th class="r">SL (m²)</th><th>Ghi chú</th></tr></thead><tbody>'
-      + oLines.map(function(L){ return '<tr><td>' + esc(L.name || "") + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + (Number(L.qty) || 1) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + '</td><td>' + esc(L.note || "") + '</td></tr>'; }).join("")
+    h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl dt-tbl" style="min-width:640px"><thead><tr><th>Sản phẩm</th><th class="r">Rộng (mm)</th><th class="r">Cao (mm)</th><th class="r">Số lượng</th><th class="r">SL (m²)</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th><th>Ghi chú</th></tr></thead><tbody>'
+      + oLines.map(function(L){ return '<tr><td class="dt-name">' + esc(L.name || "") + '</td><td class="r num" data-l="Rộng (mm)">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num" data-l="Cao (mm)">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num" data-l="Số lượng">' + (Number(L.qty) || 1) + '</td><td class="r num" data-l="SL (m²)">' + fmtQty2(lineArea(L)) + '</td><td class="r num" data-l="Đơn giá">' + fmtC(Number(L.price) || 0) + '</td><td class="r num" data-l="Thành tiền"><b>' + fmtC(lineAmt(L)) + '</b></td><td class="dt-note' + (L.note ? '' : ' dt-note-empty') + '">' + esc(L.note || "") + '</td></tr>'; }).join("")
       + '</tbody></table></div>';
   }
   var oCosts = validCosts(o.costs || []);
   if (oCosts.length){
-    h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl" style="min-width:520px"><thead><tr><th>Chi phí phát sinh</th><th>Đơn vị</th><th class="r">Số lượng</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr></thead><tbody>'
-      + oCosts.map(function(C){ return '<tr><td>' + esc(C.name) + '</td><td>' + esc(C.unit || "—") + '</td><td class="r num">' + fmtQty2(Number(C.qty)||0).replace(/\.?0+$/,"") + '</td><td class="r num">' + fmtC(Number(C.price)||0) + '</td><td class="r num">' + fmtC(costAmt(C)) + '</td></tr>'; }).join("")
+    h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl dt-tbl" style="min-width:520px"><thead><tr><th>Chi phí phát sinh</th><th>Đơn vị</th><th class="r">Số lượng</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr></thead><tbody>'
+      + oCosts.map(function(C){ return '<tr><td class="dt-name">' + esc(C.name) + '</td><td data-l="Đơn vị">' + esc(C.unit || "—") + '</td><td class="r num" data-l="Số lượng">' + fmtQty2(Number(C.qty)||0).replace(/\.?0+$/,"") + '</td><td class="r num" data-l="Đơn giá">' + fmtC(Number(C.price)||0) + '</td><td class="r num" data-l="Thành tiền"><b>' + fmtC(costAmt(C)) + '</b></td></tr>'; }).join("")
       + '</tbody></table></div>';
   }
   if (p){
@@ -1468,7 +1484,7 @@ function exportDocPDF(o, kind){
     .then(function(){ if (document.fonts && document.fonts.ready) return document.fonts.ready; })
     .then(function(){ return new Promise(function(r){ setTimeout(r, 80); }); })
     .then(function(){
-      return html2canvas(paper, {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false});
+      return html2canvas(paper, {scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false});
     })
     .then(function(canvas){ canvasToPDF(canvas, fname, "portrait"); })
     .then(function(){ done(""); })
@@ -1504,7 +1520,7 @@ function exportDocPNG(o, kind){
   ready
     .then(function(){ if (document.fonts && document.fonts.ready) return document.fonts.ready; })
     .then(function(){ return new Promise(function(r){ setTimeout(r, 80); }); })
-    .then(function(){ return html2canvas(paper, {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false}); })
+    .then(function(){ return html2canvas(paper, {scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false}); })
     .then(function(canvas){
       done("");
       deliverPNG(canvas, (kind==="quote" ? "Bao-gia-" : "Hoa-don-") + o.id + "-A5.png");
@@ -3933,7 +3949,7 @@ function exportOrderFormPDF(o){
   function done(msg){ stage.classList.remove("on"); stage.innerHTML = ""; if (wrap.parentNode) wrap.parentNode.removeChild(wrap); if (msg) toast(msg); }
   var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
   fontsReady.then(function(){ return new Promise(function(r){ setTimeout(r, 120); }); })
-    .then(function(){ return html2canvas(paper, {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false}); })
+    .then(function(){ return html2canvas(paper, {scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false}); })
     .then(function(canvas){ canvasToPDF(canvas, "Don-dat-hang-" + o.id + "-A4.pdf", "portrait", "a4"); done(""); })
     .catch(function(){ done("Tạo PDF chưa được — thử In đơn rồi chọn Lưu thành PDF."); });
 }
@@ -3951,7 +3967,7 @@ function exportOrderFormPNG(o){
   function done(msg){ stage.classList.remove("on"); stage.innerHTML = ""; if (wrap.parentNode) wrap.parentNode.removeChild(wrap); if (msg) toast(msg); }
   var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
   fontsReady.then(function(){ return new Promise(function(r){ setTimeout(r, 120); }); })
-    .then(function(){ return html2canvas(paper, {scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false}); })
+    .then(function(){ return html2canvas(paper, {scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false}); })
     .then(function(canvas){
       done("");
       deliverPNG(canvas, "Don-dat-hang-" + o.id + ".png");
