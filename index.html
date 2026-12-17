@@ -81,6 +81,7 @@
       .nav-child:hover{background:rgba(255,255,255,.07);color:#fff}
       .nav-child.active{background:var(--accent);color:var(--on-accent);font-weight:600}
       .nav-child .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55;flex:0 0 6px}
+.nav-badge{margin-left:auto;background:#DC2626;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
       .side-foot{margin-top:16px;padding:12px;border-radius:12px;background:rgba(0,0,0,.22);font-size:12px;color:var(--side-mut);line-height:1.55}
       .side-foot b{color:var(--side-ink)}
       #scrim{display:none}
@@ -833,6 +834,7 @@ function childInfo(id){
   return null;
 }
 function go(screen){
+  if (screen==="orders" && typeof NOTIFY_BADGE!=="undefined" && NOTIFY_BADGE>0){ NOTIFY_BADGE = 0; loadFromAPI(false, true); }
   state.screen = screen;
   var info = childInfo(screen);
   state.group = info ? info.g.id : (screen.indexOf("g-")===0 ? screen : state.group);
@@ -854,7 +856,7 @@ function renderSidebar(){
     h += '<div class="nav-children">';
     g.children.forEach(function(c){
       if (c.id==="commission" && SESSION && !isAdmin()) return;
-      h += '<button class="nav-child' + (state.screen===c.id ? " active" : "") + '" data-act="go" data-id="' + c.id + '"><span class="dot"></span><span>' + esc(c.name) + '</span></button>';
+      h += '<button class="nav-child' + (state.screen===c.id ? " active" : "") + '" data-act="go" data-id="' + c.id + '"><span class="dot"></span><span>' + esc(c.name) + '</span>' + (c.id==="orders" && typeof NOTIFY_BADGE!=="undefined" && NOTIFY_BADGE>0 ? '<span class="nav-badge">' + NOTIFY_BADGE + '</span>' : '') + '</button>';
     });
     h += '</div></div>';
   });
@@ -865,7 +867,7 @@ function renderSidebar(){
       + '<div style="display:flex;gap:10px;align-items:center"><span style="width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#0B1F4D;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">' + esc(iniA) + '</span>'
       + '<div style="min-width:0"><b style="display:block;font-size:13.5px;line-height:1.25">' + esc(SESSION.name || SESSION.user) + '</b>'
       + '<span class="tiny muted">' + esc(SESSION.phone || SESSION.user) + (SESSION.chucVu ? ' · ' + esc(SESSION.chucVu) : '') + (SESSION.role==='Admin' ? ' · Quản trị' : '') + '</span></div></div>'
-      + '<div style="display:flex;gap:7px;margin-top:10px"><button class="btn small" data-act="changepass">Đổi mật khẩu</button><button class="btn small ghost" data-act="logout">Đăng xuất</button></div></div>';
+      + '<div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap"><button class="btn small" data-act="notify-open">🔔 Thông báo</button><button class="btn small" data-act="changepass">Đổi mật khẩu</button><button class="btn small ghost" data-act="logout">Đăng xuất</button></div></div>';
   }
   h += '<div class="side-foot"><b>Dữ liệu thật</b><br/>Showroom: Số 73 Phú Mỹ, Hưng Đạo, Quảng Oai, Hà Nội · 8 nhân sự.<br/>Mọi thao tác thêm/sửa được lưu vào Google Sheet của xưởng.</div>';
   document.getElementById("sidebar").innerHTML = h;
@@ -1063,7 +1065,7 @@ function viewOrders(){
   list.forEach(function(o){
     var debt = debtOf(o);
     h += '<tr class="rowlink" data-act="order-detail" data-id="' + o.id + '"><td><input type="checkbox" class="ord-chk" data-id="' + o.id + '"' + (ORD_SEL[o.id] ? ' checked' : '') + '></td><td><b>' + o.id + '</b><div class="tiny muted">' + o.date + '</div></td>'
-      + '<td>' + esc(cust(o.cust).name) + '<div class="tiny muted">' + esc(cust(o.cust).phone) + '</div></td>'
+      + '<td>' + esc(cust(o.cust).name) + '<div class="tiny muted">' + esc(cust(o.cust).phone) + '</div>' + (o.seller ? '<div class="tiny muted">Saler: ' + esc(sellerShort(o.seller)) + '</div>' : '') + '</td>'
       + '<td>' + esc(TYPES[o.type].name) + '</td>'
       + '<td class="num">' + o.w + ' × ' + o.h + ' m · ' + o.qty + ' bộ<div class="tiny muted">' + fmtN(o.area) + ' m²</div></td>'
       + '<td class="r money num">' + fmt(o.total) + '</td>'
@@ -3026,6 +3028,14 @@ document.addEventListener("click", function(ev){
   else if (act==="close-modal"){ closeModal(); }
   else if (act==="logout"){ doLogout(); }
   else if (act==="changepass"){ openChangePass(); }
+  else if (act==="notify-open"){ openNotifyModal(); }
+  else if (act==="notify-test"){ pushNotify("Thông báo thử LUMIRA", "Điện thoại của anh/chị đã nhận được thông báo đơn hàng."); toast("Đã gửi thông báo thử — kiểm tra điện thoại nhé."); }
+  else if (act==="notify-enable"){
+    try { localStorage.setItem("lumira_notify", "1"); } catch(e) {}
+    if ("Notification" in window && Notification.permission==="default") Notification.requestPermission();
+    toast("Đã bật thông báo trong app: đơn mới / đổi trạng thái sẽ hiện ngay khi đang mở app.");
+    openNotifyModal();
+  }
   else if (act==="changepass-save"){ doChangePassSave(); }
   else if (act==="order-detail"){ var o = orderById(id); if (o) openModal(orderModal(o)); }
   else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_CUST_ORIG = oe.cust; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}; }); EDIT_COSTS = (oe.costs || []).map(function(C){ return {name:C.name || "", unit:C.unit || "", qty:C.qty || 1, price:C.price || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
@@ -3054,6 +3064,7 @@ document.addEventListener("click", function(ev){
     var colE = parseInt(document.getElementById("e-collected").value)||0;
     var newCollected = Math.max(0, Math.min(colE, er.total));
     var newStatus = document.getElementById("e-status").value;
+    var oldStatusE = osv.status;
     if (newStatus==="Đã thanh toán") newCollected = er.total;
     var newInstall = document.getElementById("e-install").value.trim() || osv.install;
     var newNote = osv.note || "";
@@ -3080,6 +3091,8 @@ document.addEventListener("click", function(ev){
         if (newStatus!=="Đặt hàng" && !prL){ DB.prod.unshift({id:"LSX-" + String(DB.prod.length+1).padStart(2,"0"), order:osv.id, stage:0, fabric:TYPES[osv.type].name + " — theo định mức đơn " + osv.id, deadline:newInstall}); }
         if (newStatus==="Đã lắp đặt" || newStatus==="Đã thanh toán"){ var prL2 = prodOf(osv.id); if (prL2) prL2.stage = 6; }
         toast("Đã lưu đơn " + osv.id + " — thành tiền mới " + fmt(er.total));
+        if (typeof notifySeenSet==="function") notifySeenSet(osv.id, newStatus);
+        if (newStatus!==oldStatusE && typeof pushNotify==="function") pushNotify("Đơn " + osv.id + " → " + newStatus, nmE + " — " + fmt(er.total) + " — trước đó: " + oldStatusE + (SESSION && SESSION.name ? " — " + SESSION.name : ""));
         closeModal(); render();
       });
     });
@@ -3577,6 +3590,8 @@ document.addEventListener("click", function(ev){
                   collected:depAmt, status:(dep ? "Đang sản xuất" : "Đặt hàng"), segment:document.getElementById("f-segment").value, seller:document.getElementById("f-seller").value,
                   fulfill:(dep ? "Đang sản xuất" : "Đặt hàng"), date:todayStr(), install:installD, note:noteD, color:"", colorImg:CREATE_COLOR_IMG || "", donGia:r.donGia || 0, lines:r.lines || [], costs:r.costs || []};
         DB.orders.unshift(no);
+        if (typeof notifySeenSet==="function") notifySeenSet(oid, no.status);
+        if (typeof pushNotify==="function") pushNotify("Đơn mới " + oid, cObj.name + " — " + fmt(r.total) + (no.seller ? " — Saler: " + sellerShort(no.seller) : "") + " — " + no.status);
         var after = function(){
           draftClear();
           toast("Đã tạo đơn " + oid + " — " + fmt(r.total) + (dep ? " · đã thu cọc " + fmt(depAmt) + " & tạo lệnh sản xuất" : " · đang ở trạng thái Đặt hàng"));
@@ -4166,7 +4181,7 @@ function hydrateFromSheet(resp){
          expenses:expenses, installs:installs, staff:staff, piece:piece, misa:misa, receiptRows:receiptRows };
   window.LUMIRA_CFG = cfg;
 }
-function loadFromAPI(manual){
+function loadFromAPI(manual, silent){
   if (!apiReady()){ apiBanner(true); if (manual) toast("Chưa cấu hình API_URL — xem DEPLOY.md"); return; }
   fetch(API_URL + "?action=getdata&user=" + encodeURIComponent(LUMIRA_USER))
     .then(function(r){ return r.text(); })
@@ -4176,15 +4191,104 @@ function loadFromAPI(manual){
       hydrateFromSheet(resp);
       API_CONNECTED = true;
       apiBanner(false);
+      if (typeof notifyBaseline==="function") notifyBaseline();
       renderSidebar(); render();
-      toast("Đã kết nối dữ liệu thật trên Google Sheet");
+      if (!silent) toast("Đã kết nối dữ liệu thật trên Google Sheet");
     })
     .catch(function(){ apiBanner(true); if (manual) toast("Mất kết nối tới máy chủ dữ liệu."); });
 }
+
+/* ===== Thong bao don moi / doi trang thai =====
+   Lop 1: trong app — quet du lieu moi 45 giay khi dang mo app, hien toast + badge + tieng.
+   Lop 2: len dien thoai ke ca khi dong app — day qua ntfy (app mien phi), ai dang ky
+   kenh NTFY_TOPIC deu nhan. Tao don / doi trang thai tu app nay se gui ngay. */
+var NTFY_TOPIC = "lumira-don-fe17aad38efee075";
+var NOTIFY_SEEN = null;
+var NOTIFY_BADGE = 0;
+var NOTIFY_BUSY = false;
+function sellerShort(s){ return String(s || "").split(" — ")[0].trim(); }
+function notifySeenSet(id, status){ if (NOTIFY_SEEN) NOTIFY_SEEN[id] = status; }
+function notifyBaseline(){
+  NOTIFY_SEEN = {};
+  (DB.orders || []).forEach(function(o){ NOTIFY_SEEN[o.id] = fulfillOf(o); });
+}
+function pushNotify(title, message){
+  try {
+    fetch("https://ntfy.sh/", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ topic: NTFY_TOPIC, title: title, message: message, tags:["bell"], priority: 4,
+        click: "https://hanglex9x-cmyk.github.io/lumira-curtains/" }) }).catch(function(){});
+  } catch(e) {}
+}
+function notifyBeep(){
+  try {
+    if (localStorage.getItem("lumira_notify")!=="1") return;
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ctx = notifyBeep._ctx || (notifyBeep._ctx = new AC());
+    if (ctx.state==="suspended") ctx.resume();
+    [880, 1174].forEach(function(f, i){
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.type = "sine";
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + i*0.16);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i*0.16 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i*0.16 + 0.15);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + i*0.16); o.stop(ctx.currentTime + i*0.16 + 0.16);
+    });
+  } catch(e) {}
+}
+function notifyEvent(title, message){
+  NOTIFY_BADGE++;
+  toast("🔔 " + title + " — " + message);
+  notifyBeep();
+  try {
+    if ("Notification" in window && Notification.permission==="granted" && document.hidden)
+      new Notification(title, { body: message });
+  } catch(e) {}
+  renderSidebar();
+}
+function pollNotify(){
+  if (!SESSION || NOTIFY_BUSY || !NOTIFY_SEEN) return;
+  NOTIFY_BUSY = true;
+  fetch(API_URL + "?action=getdata&user=" + encodeURIComponent(LUMIRA_USER))
+    .then(function(r){ return r.text(); })
+    .then(function(txt){
+      NOTIFY_BUSY = false;
+      var resp = null; try { resp = JSON.parse(txt); } catch(e) {}
+      if (!resp || !resp.ok || !resp.data || !resp.data.DON_HANG) return;
+      resp.data.DON_HANG.forEach(function(r){
+        var st = unifiedStatus_(r.TrangThai, r.TrangThaiDon, Number(r.DaThu)||0, Number(r.ThanhTien)||0);
+        if (!(r.MaDon in NOTIFY_SEEN)){
+          NOTIFY_SEEN[r.MaDon] = st;
+          notifyEvent("Đơn mới " + r.MaDon, (r.TenKH || "") + " — " + fmt(Number(r.ThanhTien)||0) + (r.NguoiBan ? " — Saler: " + sellerShort(r.NguoiBan) : "") + " — " + st);
+        } else if (NOTIFY_SEEN[r.MaDon] !== st){
+          var prev = NOTIFY_SEEN[r.MaDon]; NOTIFY_SEEN[r.MaDon] = st;
+          notifyEvent("Đơn " + r.MaDon + " → " + st, (r.TenKH || "") + " — trước đó: " + prev);
+        }
+      });
+    })
+    .catch(function(){ NOTIFY_BUSY = false; });
+}
+setInterval(pollNotify, 45000);
+function openNotifyModal(){
+  var on = false; try { on = localStorage.getItem("lumira_notify")==="1"; } catch(e) {}
+  openModal('<h3>🔔 Thông báo đơn hàng</h3>'
+    + '<p class="sub" style="margin:0 0 12px">Có <b>đơn mới</b> hoặc đơn <b>chuyển trạng thái</b> là báo ngay.</p>'
+    + '<div class="card" style="padding:12px 14px;margin-bottom:10px"><b>1. Trong app (đang mở app)</b>'
+    + '<p class="tiny muted" style="margin:6px 0 10px">Hiện thông báo + số đỏ ở mục Đơn hàng' + (on ? ' — <b style="color:var(--ok)">đang bật</b>.' : '.') + '</p>'
+    + (on ? '' : '<button class="btn small" data-act="notify-enable">Bật thông báo trong app</button>') + '</div>'
+    + '<div class="card" style="padding:12px 14px"><b>2. Lên điện thoại (kể cả khi đóng app)</b>'
+    + '<p class="tiny muted" style="margin:6px 0">Cài app <b>ntfy</b> (miễn phí, trên App Store / CH Play) → bấm <b>+</b> → nhập đúng tên kênh dưới đây → <b>Subscribe</b> → cho phép thông báo. Ai đăng ký kênh này đều nhận: đơn mới + đổi trạng thái.</p>'
+    + '<p style="margin:8px 0"><code style="background:var(--bg);padding:6px 10px;border-radius:8px;font-size:14px;word-break:break-all">' + NTFY_TOPIC + '</code></p>'
+    + '<button class="btn small" data-act="notify-test">Gửi thông báo thử</button>'
+    + '<p class="tiny muted" style="margin:8px 0 0">Bấm gửi thử, điện thoại kêu là xong. Tên kênh là mật khẩu chung của xưởng — không chia sẻ ra ngoài.</p></div>'
+    + '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn ghost" data-act="close-modal">Đóng</button></div>');
+}
+
 /* Chuyển trạng thái đơn (nút trong chi tiết đơn): ghi Sheet trước — gồm phiếu thu
    cọc/hoàn thành nếu có — đạt hết mới đổi giao diện bằng advanceOrder() của demo. */
 function setOrderStatusAPI(o, target, reopenDetail){
   if (ORDER_FLOW.indexOf(target) < 0 || target === fulfillOf(o)) return;
+  var prevStatusN = fulfillOf(o);
   var newCollected = o.collected;
   if (target === "Đã thanh toán") newCollected = o.total;
   var run = function(){
@@ -4216,6 +4320,8 @@ function setOrderStatusAPI(o, target, reopenDetail){
       }
       if (target === "Đã thanh toán") o.collected = o.total;
       toast("Đã cập nhật trạng thái đơn " + o.id + ": " + target);
+      if (typeof notifySeenSet==="function") notifySeenSet(o.id, target);
+      if (typeof pushNotify==="function") pushNotify("Đơn " + o.id + " → " + target, (cust(o.cust) ? cust(o.cust).name : "") + " — " + fmt(o.total) + " — trước đó: " + prevStatusN + (SESSION && SESSION.name ? " — " + SESSION.name : ""));
       render();
       if (reopenDetail) openModal(orderModal(o));
     });
