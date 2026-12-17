@@ -1030,11 +1030,6 @@ function viewHome(){
   h += barsCard();
   h += '</div></div>';
 
-  /* function tiles by group */
-  NAV.forEach(function(g){
-    h += '<div class="group-label"><h3>' + esc(g.name) + '</h3><span>' + g.children.length + ' chức năng</span></div>' + tilesHTML(g);
-  });
-  h += '<div class="group-label"><h3>Hệ thống</h3></div><div class="grid tiles"><button class="card tile" data-act="go" data-id="settings"><span class="ic">' + ICONS.sliders + '</span><span><b>Thiết lập &amp; thông tin</b><span>Thông tin xưởng, màu giao diện, dữ liệu mẫu &amp; bản quyền</span></span><span class="arr">' + ICONS.arrowR + '</span></button></div>';
   return h;
 }
 function kpi(icon, cls, lb, vl, dl){
