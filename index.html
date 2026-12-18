@@ -1830,6 +1830,8 @@ function prodFiltered(){
     var fs = state.prodStage || "all";
     var okF = fs==="all" || (fs==="done" && p.stage>=6) || (fs==="doing" && p.stage<6) || (fs!=="done" && fs!=="doing" && p.stage===Number(fs));
     return okQ && okF;
+  }).sort(function(a,b){
+    return (parseInt(String(b.id).replace(/\D/g,""), 10) || 0) - (parseInt(String(a.id).replace(/\D/g,""), 10) || 0);
   });
 }
 function viewProduction(){
@@ -1849,13 +1851,16 @@ function viewProduction(){
   list.forEach(function(p){
     var o = orderById(p.order), c = cust(o.cust);
     var cur = p.stage>=6 ? '<span class="tag green">Đã xong 6/6</span>' : '<b>' + esc(STAGES[p.stage]) + '</b><div class="tiny muted">Thợ: ' + esc(STAGE_WORKER[p.stage]) + '</div>';
-    var dueCls = (p.stage<6 && ["11/11/2026","12/11/2026","13/11/2026"].indexOf(p.deadline)>=0) ? ' style="color:var(--bad);font-weight:700"' : '';
+    var dlD = dmyToDate(p.deadline), nowD = new Date(); nowD.setHours(0,0,0,0);
+    var dueCls = (p.stage<6 && dlD && (dlD - nowD) / 86400000 <= 3) ? ' style="color:var(--bad);font-weight:700"' : '';
     h += '<tr><td><input type="checkbox" class="prod-chk" data-id="' + p.id + '"' + (PROD_SEL[p.id] ? ' checked' : '') + '></td><td><b>' + p.id + '</b><div class="tiny muted">Đơn ' + o.id + '</div></td>'
-      + '<td>' + esc(c.name) + '<div class="tiny muted">' + esc(TYPES[o.type].name) + ' · ' + fmtN(o.area) + ' m²</div></td>'
+      + '<td>' + esc(c.name) + (c.phone ? ' <span class="tiny muted">' + esc(c.phone) + '</span>' : '') + '<div class="tiny muted">' + esc(TYPES[o.type].name) + ' · ' + fmtN(o.area) + ' m²</div>'
+      + (o.seller ? '<div class="tiny muted">Saler: ' + esc(sellerShort(o.seller)) + '</div>' : '')
+      + (c.addr ? '<div class="tiny muted">📍 ' + esc(c.addr) + '</div>' : '') + '</td>'
       + '<td class="small">' + esc(p.fabric) + '</td>'
       + '<td><div style="display:flex;align-items:center;gap:9px"><div class="pbar" style="flex:1"><i style="width:' + prodPct(p) + '%"></i></div><b class="num">' + prodPct(p) + '%</b></div><div class="tiny muted" style="margin-top:3px">' + p.stage + '/6 công đoạn</div></td>'
       + '<td>' + cur + '</td><td class="num"' + dueCls + '>' + p.deadline + '</td>'
-      + '<td class="r" style="white-space:nowrap">' + (p.stage<6 ? '<button class="btn small primary" data-act="stage-done" data-id="' + p.id + '">Xong công đoạn</button>' : '<span class="tag green">' + ICONS.check + ' Hoàn thành</span>') + ' <button class="btn small ghost" data-act="prod-edit" data-id="' + p.id + '">' + ICONS.edit + ' Sửa</button> <button class="btn small ghost" data-act="prod-del" data-id="' + p.id + '">' + ICONS.trash + ' Xóa</button></td></tr>';
+      + '<td class="r" style="white-space:nowrap">' + (p.stage<6 ? '<button class="btn small primary" data-act="stage-done" data-id="' + p.id + '">Xong công đoạn</button>' : '<span class="tag green">' + ICONS.check + ' Hoàn thành</span>') + ' <button class="btn small ghost" data-act="order-detail" data-id="' + o.id + '">Xem đơn</button> <button class="btn small ghost" data-act="prod-edit" data-id="' + p.id + '">' + ICONS.edit + ' Sửa</button> <button class="btn small ghost" data-act="prod-del" data-id="' + p.id + '">' + ICONS.trash + ' Xóa</button></td></tr>';
   });
   h += '</tbody></table></div>';
   h += '<p class="small muted" style="margin-top:12px">Bấm “Xong công đoạn” để ghi nhận thợ đã làm xong bước hiện tại — tiến độ %, trạng thái đơn và lịch lắp tự cập nhật theo. Khi xong công đoạn 5 (kiểm tra hoàn thiện), đơn chuyển “Chờ lắp đặt”; xong công đoạn 6 (lắp đặt) đơn hoàn thành và thu đủ tiền.</p>';
@@ -1897,6 +1902,23 @@ function prodFormModal(p){
   } else {
     var o = orderById(p.order);
     h += '<div class="fld" style="grid-column:span 12"><label>Đơn hàng</label><input class="inp" value="' + p.order + (o ? ' — ' + esc(cust(o.cust).name) : '') + '" disabled></div>';
+    if (o){
+      var c = cust(o.cust);
+      var lineTxt = (o.lines && o.lines.length)
+        ? o.lines.map(function(l){ return '• ' + esc(l.name) + ': ' + fmtN(l.w) + ' × ' + fmtN(l.h) + ' mm' + (l.qty>1 ? ' × ' + l.qty + ' bộ' : ''); }).join('<br>')
+        : '• ' + esc(TYPES[o.type].name) + ': ' + fmtN(o.w) + ' × ' + fmtN(o.h) + ' m' + (o.qty>1 ? ' × ' + o.qty + ' bộ' : '') + ' (' + fmtN(o.area) + ' m²)';
+      h += '<div style="grid-column:span 12;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.55">'
+        + '<b>Thông tin đơn ' + o.id + '</b>'
+        + '<br>Khách: ' + esc(c.name) + (c.phone ? ' · ' + esc(c.phone) : '')
+        + (c.addr ? '<br>Địa chỉ lắp: ' + esc(c.addr) : '')
+        + (o.seller ? '<br>Saler tạo đơn: ' + esc(o.seller) : '')
+        + (o.install ? '<br>Hẹn lắp: ' + esc(o.install) : '')
+        + '<br>Kích thước:<br>' + lineTxt
+        + '<div style="margin-top:8px"><button class="btn small ghost" data-act="order-detail" data-id="' + o.id + '">Xem đầy đủ đơn hàng</button></div></div>';
+      h += '<div class="fld" style="grid-column:span 12"><label>Trạng thái đơn (giống bên saler)</label><select class="sel" id="lp-ostatus" style="width:100%">'
+        + ORDER_FLOW.map(function(s){ return '<option value="' + s + '"' + (fulfillOf(o)===s ? ' selected' : '') + '>' + s + '</option>'; }).join("")
+        + '</select></div>';
+    }
   }
   h += '<div class="fld" style="grid-column:span 12"><label>Vật tư chính</label><input class="inp" id="lp-fabric" value="' + esc(p.fabric || "") + '" placeholder="VD: Vải gấm cản sáng nâu be — 38 m"></div>'
     + '<div class="fld" style="grid-column:span 6"><label>Công đoạn hiện tại</label><select class="sel" id="lp-stage" style="width:100%">' + STAGES.map(function(s, i){ return '<option value="' + i + '"' + (p.stage===i ? ' selected' : '') + '>' + (i+1) + '. ' + esc(s) + '</option>'; }).join("") + '<option value="6"' + (p.stage>=6 ? ' selected' : '') + '>Hoàn thành (6/6)</option></select></div>'
@@ -3439,7 +3461,16 @@ document.addEventListener("click", function(ev){
         if (lp){ lp.stage = pStage; lp.fabric = lenh.GhiChu; lp.deadline = lenh.HanXong; }
         toast("Đã lưu lệnh " + id);
       }
+      var elOS = document.getElementById("lp-ostatus");
+      var oSave = !isNewP ? orderById((DB.prod.find(function(x){ return x.id===id; }) || {}).order) : null;
       closeModal(); render();
+      if (elOS && oSave && elOS.value !== fulfillOf(oSave)){
+        if (elOS.value === "Đã thanh toán" && debtOf(oSave) > 0 && !canEditOrder(oSave)){
+          toast("Đơn còn nợ " + fmt(debtOf(oSave)) + " — saler/quản trị thu đủ mới chuyển Đã thanh toán được.");
+        } else {
+          setOrderStatusAPI(oSave, elOS.value, false);
+        }
+      }
     });
   }
   else if (act==="prod-del"){ var pd = DB.prod.find(function(x){ return x.id===id; }); if (pd) openModal(prodDeleteModal(pd)); }
