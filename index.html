@@ -1190,7 +1190,7 @@ function orderModal(o){
   var oLines = validLines(o.lines || []);
   if (oLines.length){
     h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl dt-tbl" style="min-width:640px"><thead><tr><th>Sản phẩm</th><th class="r">Rộng (mm)</th><th class="r">Cao (mm)</th><th class="r">Số lượng</th><th class="r">SL (m²)</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th><th>Ghi chú</th></tr></thead><tbody>'
-      + oLines.map(function(L){ return '<tr><td class="dt-name">' + esc(L.name || "") + '</td><td class="r num" data-l="Rộng (mm)">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num" data-l="Cao (mm)">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num" data-l="Số lượng">' + (Number(L.qty) || 1) + '</td><td class="r num" data-l="SL (m²)">' + fmtQty2(lineArea(L)) + '</td><td class="r num" data-l="Đơn giá">' + fmtC(Number(L.price) || 0) + '</td><td class="r num" data-l="Thành tiền"><b>' + fmtC(lineAmt(L)) + '</b></td><td class="dt-note' + (L.note ? '' : ' dt-note-empty') + '">' + esc(L.note || "") + '</td></tr>'; }).join("")
+      + oLines.map(function(L){ return '<tr><td class="dt-name">' + esc(L.name || "") + (L.img ? '<div style="margin-top:4px"><img src="' + L.img + '" style="width:64px;height:64px;object-fit:cover;border:1px solid var(--line);border-radius:8px"/></div>' : '') + '</td><td class="r num" data-l="Rộng (mm)">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num" data-l="Cao (mm)">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num" data-l="Số lượng">' + (Number(L.qty) || 1) + '</td><td class="r num" data-l="SL (m²)">' + fmtQty2(lineArea(L)) + '</td><td class="r num" data-l="Đơn giá">' + fmtC(Number(L.price) || 0) + '</td><td class="r num" data-l="Thành tiền"><b>' + fmtC(lineAmt(L)) + '</b></td><td class="dt-note' + (L.note ? '' : ' dt-note-empty') + '">' + esc(L.note || "") + '</td></tr>'; }).join("")
       + '</tbody></table></div>';
   }
   var oCosts = validCosts(o.costs || []);
@@ -1427,7 +1427,7 @@ function docHTML(o, kind){
   var docLines = validLines(o.lines || []);
   if (docLines.length){
     docLines.forEach(function(L, i){
-      h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(L.name || t.name) + '</b>' + (L.note ? '<div class="doc-small">' + esc(L.note) + '</div>' : '') + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + ' m²' + ((Number(L.qty) || 1) > 1 ? ' (' + (Number(L.qty) || 1) + ' bộ)' : '') + '</td><td class="r num">' + fmt(Number(L.price) || 0) + '/m²</td><td class="r num"><b>' + fmt(lineAmt(L)) + '</b></td></tr>';
+      h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(L.name || t.name) + '</b>' + (L.note ? '<div class="doc-small">' + esc(L.note) + '</div>' : '') + (L.img ? '<div style="margin-top:4px"><img src="' + L.img + '" style="width:74px;height:74px;object-fit:cover;border:1px solid #ccc;border-radius:6px"/></div>' : '') + '</td><td class="r num">' + fmtC(Number(L.wmm) || 0) + '</td><td class="r num">' + fmtC(Number(L.hmm) || 0) + '</td><td class="r num">' + fmtQty2(lineArea(L)) + ' m²' + ((Number(L.qty) || 1) > 1 ? ' (' + (Number(L.qty) || 1) + ' bộ)' : '') + '</td><td class="r num">' + fmt(Number(L.price) || 0) + '/m²</td><td class="r num"><b>' + fmt(lineAmt(L)) + '</b></td></tr>';
     });
     if (o.accAmt>0) h += '<tr><td>' + (docLines.length + 1) + '</td><td><b>Phụ kiện</b><div class="doc-small">' + esc(o.acc) + '</div></td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r num"><b>' + fmt(o.accAmt) + '</b></td></tr>';
   } else {
@@ -2860,7 +2860,11 @@ function lineRowHTML(L, i){
     + '<td class="ln-m2 num">—</td>'
     + '<td><input class="inp ln-p" type="number" min="0" step="1000" value="' + (L.price || "") + '" placeholder="499000"/></td>'
     + '<td class="ln-amt num">—</td>'
-    + '<td><input class="inp ln-note" placeholder="VD: Cửa sổ 2 cánh" value="' + esc(L.note || "") + '"/></td>'
+    + '<td><input class="inp ln-note" placeholder="VD: Cửa sổ 2 cánh" value="' + esc(L.note || "") + '"/>'
+    + '<div style="margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap">'
+    + (L.img ? '<img src="' + L.img + '" style="width:54px;height:54px;object-fit:cover;border:1px solid var(--line);border-radius:8px"/><button class="btn small ghost ln-imgdel" title="Xóa ảnh mẫu của dòng này">Xóa ảnh</button>' : '')
+    + '<label class="btn small ghost" style="cursor:pointer">📷 ' + (L.img ? 'Đổi ảnh mẫu' : 'Ảnh mẫu SP') + '<input type="file" accept="image/*" class="ln-imgfile" style="display:none"/></label>'
+    + '</div></td>'
     + '<td><button class="btn small ghost ln-del" title="Xóa dòng này">✕</button></td>'
     + '</tr>';
 }
@@ -2920,6 +2924,19 @@ function bindLines(boxId, arr, onChange){
     else if (ev.target.classList.contains("ln-note")) L.note = ev.target.value;
     refreshLineSums(boxId, arr); onChange();
   });
+  box.addEventListener("change", function(ev){
+    if (!ev.target.classList.contains("ln-imgfile")) return;
+    var row = ev.target.closest(".ln-row"); if (!row) return;
+    var L = arr[+row.getAttribute("data-i")]; if (!L) return;
+    var file = ev.target.files && ev.target.files[0]; if (!file) return;
+    compressLineImg(file, function(out){
+      if (!out) return;
+      var others = arr.reduce(function(s, x){ return s + (x !== L && x.img ? x.img.length : 0); }, 0);
+      if (others + out.length > 44000){ toast("Ảnh mẫu các dòng cộng lại quá nặng — xóa bớt ảnh dòng khác hoặc chọn ảnh nhẹ hơn giúp em."); return; }
+      L.img = out; renderLines(boxId, arr); onChange();
+      toast("Đã gắn ảnh mẫu cho dòng \"" + (L.name || "sản phẩm") + "\" — ảnh sẽ hiện trong phiếu đơn.");
+    });
+  });
   box.addEventListener("focusin", function(ev){ if (ev.target.classList.contains("ln-name")) showLineSuggest(ev.target.closest(".ln-row")); });
   box.addEventListener("focusout", function(ev){ if (ev.target.classList.contains("ln-name")){ var list = ev.target.closest(".ln-row").querySelector(".ln-list"); setTimeout(function(){ list.classList.remove("open"); }, 160); } });
   box.addEventListener("mousedown", function(ev){
@@ -2938,6 +2955,8 @@ function bindLines(boxId, arr, onChange){
       row.querySelector(".ln-list").classList.remove("open");
       refreshLineSums(boxId, arr); onChange(); return;
     }
+    var imgDel = ev.target.closest(".ln-imgdel");
+    if (imgDel){ var row3 = imgDel.closest(".ln-row"); var L3 = arr[+row3.getAttribute("data-i")]; if (L3){ L3.img = ""; renderLines(boxId, arr); onChange(); } return; }
     var del = ev.target.closest(".ln-del");
     if (del){ var row2 = del.closest(".ln-row"); arr.splice(+row2.getAttribute("data-i"), 1); renderLines(boxId, arr); onChange(); }
   });
@@ -3151,7 +3170,7 @@ document.addEventListener("click", function(ev){
   }
   else if (act==="changepass-save"){ doChangePassSave(); }
   else if (act==="order-detail"){ var o = orderById(id); if (o) openModal(orderModal(o)); }
-  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_CUST_ORIG = oe.cust; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}; }); EDIT_COSTS = (oe.costs || []).map(function(C){ return {name:C.name || "", unit:C.unit || "", qty:C.qty || 1, price:C.price || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
+  else if (act==="order-edit"){ var oe = orderById(id); if (oe){ EDIT_COLOR_IMG = oe.colorImg || ""; EDIT_ACCAMT = oe.accAmt || 0; EDIT_SELLER_TMP = oe.seller || ""; EDIT_CUST_ORIG = oe.cust; EDIT_LINES = (oe.lines || []).map(function(L){ return {name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || "", img:L.img || ""}; }); EDIT_COSTS = (oe.costs || []).map(function(C){ return {name:C.name || "", unit:C.unit || "", qty:C.qty || 1, price:C.price || ""}; }); if (!EDIT_LINES.length && oe.w > 0 && oe.h > 0){ var fab0 = oe.total - (oe.accAmt || 0); var seedP = (oe.donGia > 0 ? oe.donGia : (oe.area > 0 ? Math.round(fab0 / oe.area) : "")); var seedN = Math.max(1, Math.min(oe.qty || 1, 20)); EDIT_LINES = []; for (var si = 0; si < seedN; si++) EDIT_LINES.push({name: (TYPES[oe.type] ? TYPES[oe.type].name : ""), wmm: Math.round(oe.w * 1000), hmm: Math.round(oe.h * 1000), price: seedP, note: ""}); } openModal(orderEditModal(oe)); bindOrderEdit(); } }
   else if (act==="order-edit-save"){
     var osv = orderById(id); if (!osv) return;
     var er = calcEdit();
@@ -3896,6 +3915,26 @@ document.addEventListener("click", function(ev){
 /* ================= PHIẾU ĐƠN ĐẶT HÀNG (mẫu của xưởng) ================= */
 var CREATE_COLOR_IMG = "", EDIT_COLOR_IMG = "";
 function fmtPlain(n){ return Math.round(Number(n)||0).toLocaleString("vi-VN"); }
+function compressLineImg(file, cb){
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    URL.revokeObjectURL(url);
+    function shot(dim, q){
+      var sc = Math.min(1, dim/Math.max(img.width||1, img.height||1));
+      var cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(img.width*sc)); cv.height = Math.max(1, Math.round(img.height*sc));
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL("image/jpeg", q);
+    }
+    var out = shot(420, 0.68);
+    if (out.length > 20000) out = shot(340, 0.6);
+    if (out.length > 16000) out = shot(280, 0.55);
+    cb(out);
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); toast("Không đọc được file ảnh mẫu."); cb(""); };
+  img.src = url;
+}
 function compressColorImg(file, cb){
   var url = URL.createObjectURL(file);
   var img = new Image();
@@ -4001,18 +4040,18 @@ function vatBlockHTML(o){
 }
 function orderFormHTML(o){
   var rows = "", idx = 0, total = 0;
-  function row(name, wmm, hmm, sl, price, amt, note){
+  function row(name, wmm, hmm, sl, price, amt, note, img){
     idx++;
     return '<tr><td class="c num">' + idx + '</td><td>' + esc(name || "") + '</td>'
       + '<td class="r num">' + wmm + '</td><td class="r num">' + hmm + '</td><td class="c">M2</td>'
       + '<td class="r num">' + sl + '</td><td class="r num">' + price + '</td><td class="r num">' + amt + '</td>'
-      + '<td>' + esc(note || "") + '</td></tr>';
+      + '<td>' + esc(note || "") + (img ? '<div style="margin-top:4px"><img src="' + img + '" style="width:82px;height:82px;object-fit:cover;border:1px solid #ccc;border-radius:6px"/></div>' : '') + '</td></tr>';
   }
   var vls = (o.lines || []).filter(function(L){ return (Number(L.wmm) || 0) > 0 && (Number(L.hmm) || 0) > 0; });
   if (vls.length){
     vls.forEach(function(L){
       var amt = lineAmt(L); total += amt;
-      rows += row(L.name, fmtC(L.wmm), fmtC(L.hmm), fmtQty2(lineArea(L)) + ((Number(L.qty) || 1) > 1 ? ' (' + (Number(L.qty) || 1) + ' bộ)' : ''), fmtC(L.price), fmtC(amt), L.note);
+      rows += row(L.name, fmtC(L.wmm), fmtC(L.hmm), fmtQty2(lineArea(L)) + ((Number(L.qty) || 1) > 1 ? ' (' + (Number(L.qty) || 1) + ' bộ)' : ''), fmtC(L.price), fmtC(amt), L.note, L.img);
     });
   } else {
     var t = TYPES[o.type] || {name: String(o.type || ""), price: 0};
