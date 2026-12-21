@@ -1317,7 +1317,7 @@ function viewOrderNew(){
 
     + '<div class="fld"><label>Ảnh mẫu vải</label><input class="inp" id="f-colorimg" type="file" accept="image/*"/><div id="f-colorimg-prev" style="margin-top:6px"></div><button class="btn small ghost" data-act="colorimg-clear" data-id="f" style="margin-top:6px">Xóa ảnh mẫu</button></div>'
     + '</div>';
-  h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="number" min="0" step="1000" placeholder="0"/></div>';
+  h += '<div class="fld" style="margin-top:14px;max-width:360px"><label>Số tiền khách đặt cọc (đ)</label><input class="inp" id="f-depamt" type="text" inputmode="numeric" placeholder="0"/></div>';
   h += '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button class="btn primary" data-act="create-order">' + ICONS.check + ' Tạo đơn hàng</button><button class="btn" data-act="draft-save">Lưu đơn (nháp)</button><button class="btn" data-act="recent-open">Xem lại</button><button class="btn" data-act="go" data-id="orders">Xem danh sách đơn</button></div>';
   h += '<div class="doc-export"><div class="doc-export-h">' + ICONS.file + ' Báo giá · Hóa đơn · Đơn đặt hàng</div>'
     + '<div class="doc-bar">'
@@ -1346,7 +1346,7 @@ function calcOrder(){
   var ccEl = document.getElementById("c-costs"); if (ccEl) ccEl.textContent = fmt(costT);
   document.getElementById("c-total").textContent = fmt(total);
   var depEl = document.getElementById("f-depamt");
-  var depAmt = depEl ? Math.round(parseFloat(depEl.value)||0) : 0;
+  var depAmt = depEl ? Math.round(numValOf(depEl)) : 0;
   if (depAmt < 0) depAmt = 0; if (depAmt > total) depAmt = total;
   document.getElementById("c-dep").textContent = fmt(depAmt);
   document.getElementById("c-rest").textContent = fmt(total - depAmt);
@@ -1390,7 +1390,7 @@ function formDocOrder(){
   if (custSel==="__new"){
     c = {name: document.getElementById("f-cust-q").value.trim() || "Khách mới", phone: document.getElementById("f-phone").value.trim() || "—", addr: document.getElementById("f-addr").value.trim()};
   } else { var cc0 = cust(custSel); c = {name: cc0.name, phone: document.getElementById("f-phone").value.trim() || cc0.phone, addr: document.getElementById("f-addr").value.trim() || cc0.addr}; }
-  var depAmt = Math.round(parseFloat(document.getElementById("f-depamt").value)||0);
+  var depAmt = Math.round(numValOf(document.getElementById("f-depamt"))||0);
   return { id: "DH" + (2600 + DB.orders.length + 1), custName: c.name, custPhone: c.phone, custAddr: c.addr, custMST: document.getElementById("f-mst").value.trim(),
     type: r.type, w: r.w, h: r.h, qty: r.qty, area: r.area, acc: "", accAmt: 0, segment: document.getElementById("f-segment").value, seller: document.getElementById("f-seller").value,
     total: r.total, donGia: r.donGia||0, vatRate: vatDefault(), collected: Math.max(0, Math.min(depAmt, r.total)), date: todayStr(),
@@ -2775,6 +2775,16 @@ function typeComboItems(q){
     .map(function(k){ return {id:k, label:TYPES[k].name, html:'<b>' + esc(TYPES[k].name) + '</b><div class="tiny muted">' + fmt(segPrice(k)) + '/m²</div>'}; });
 }
 function fmtC(n){ return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function groupNumInput(el){
+  var digitsBefore = (el.value.slice(0, el.selectionStart || 0).match(/\d/g) || []).length;
+  var raw = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  el.value = raw ? fmtC(raw) : "";
+  var pos = 0, seen = 0;
+  while (pos < el.value.length && seen < digitsBefore){ if (/\d/.test(el.value[pos])) seen++; pos++; }
+  try { el.setSelectionRange(pos, pos); } catch(e) {}
+  return raw;
+}
+function numValOf(el){ return el ? (parseFloat(String(el.value).replace(/[^\d.]/g, "")) || 0) : 0; }
 function fmtQty2(x){ return (Math.round((Number(x) || 0) * 100) / 100).toFixed(2); }
 function lineArea(L){ return (Number(L.wmm) || 0) * (Number(L.hmm) || 0) / 1000000 * (Number(L.qty) || 1); }
 function lineAmt(L){ return Math.round(lineArea(L) * (Number(L.price) || 0)); }
@@ -2800,7 +2810,7 @@ function costRowHTML(C, i){
     + '<td><input class="inp cs-name" placeholder="VD: Nhân công lắp đặt" value="' + esc(C.name || "") + '" autocomplete="off"/></td>'
     + '<td><input class="inp cs-unit" placeholder="công/chuyến/cái" value="' + esc(C.unit || "") + '" autocomplete="off"/></td>'
     + '<td><input class="inp cs-qty" type="number" min="0" step="0.5" value="' + (C.qty || 1) + '"/></td>'
-    + '<td><input class="inp cs-p" type="number" min="0" step="1000" value="' + (C.price || "") + '" placeholder="500000"/></td>'
+    + '<td><input class="inp cs-p" type="text" inputmode="numeric" value="' + (C.price ? fmtC(C.price) : "") + '" placeholder="500,000"/></td>'
     + '<td class="cs-amt num">—</td>'
     + '<td><button class="btn small ghost cs-del" title="Xóa chi phí này">✕</button></td>'
     + '</tr>';
@@ -2834,7 +2844,7 @@ function bindCosts(boxId, arr, onChange){
     if (ev.target.classList.contains("cs-name")) C.name = ev.target.value;
     else if (ev.target.classList.contains("cs-unit")) C.unit = ev.target.value;
     else if (ev.target.classList.contains("cs-qty")) C.qty = ev.target.value;
-    else if (ev.target.classList.contains("cs-p")) C.price = ev.target.value;
+    else if (ev.target.classList.contains("cs-p")) C.price = groupNumInput(ev.target);
     refreshCostSums(boxId, arr); onChange();
   });
   box.addEventListener("mousedown", function(ev){
@@ -2854,11 +2864,11 @@ function costsFldHTML(prefix){
 function lineRowHTML(L, i){
   return '<tr class="ln-row" data-i="' + i + '">'
     + '<td><div class="combo ln-nwrap"><input class="inp ln-name" placeholder="Tên sản phẩm — gõ để gợi ý" value="' + esc(L.name || "") + '" autocomplete="off"/><div class="combo-list ln-list"></div></div></td>'
-    + '<td><input class="inp ln-w" type="number" min="0" step="10" value="' + (L.wmm || "") + '" placeholder="1620"/></td>'
-    + '<td><input class="inp ln-h" type="number" min="0" step="10" value="' + (L.hmm || "") + '" placeholder="1355"/></td>'
+    + '<td><input class="inp ln-w" type="text" inputmode="numeric" value="' + (L.wmm ? fmtC(L.wmm) : "") + '" placeholder="1,620"/></td>'
+    + '<td><input class="inp ln-h" type="text" inputmode="numeric" value="' + (L.hmm ? fmtC(L.hmm) : "") + '" placeholder="1,355"/></td>'
     + '<td><input class="inp ln-qty" type="number" min="1" step="1" value="' + (L.qty || 1) + '"/></td>'
     + '<td class="ln-m2 num">—</td>'
-    + '<td><input class="inp ln-p" type="number" min="0" step="1000" value="' + (L.price || "") + '" placeholder="499000"/></td>'
+    + '<td><input class="inp ln-p" type="text" inputmode="numeric" value="' + (L.price ? fmtC(L.price) : "") + '" placeholder="499,000"/></td>'
     + '<td class="ln-amt num">—</td>'
     + '<td><input class="inp ln-note" placeholder="VD: Cửa sổ 2 cánh" value="' + esc(L.note || "") + '"/>'
     + '<div style="margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap">'
@@ -2917,10 +2927,10 @@ function bindLines(boxId, arr, onChange){
     var row = ev.target.closest(".ln-row"); if (!row) return;
     var L = arr[+row.getAttribute("data-i")]; if (!L) return;
     if (ev.target.classList.contains("ln-name")){ L.name = ev.target.value; showLineSuggest(row); }
-    else if (ev.target.classList.contains("ln-w")) L.wmm = ev.target.value;
-    else if (ev.target.classList.contains("ln-h")) L.hmm = ev.target.value;
+    else if (ev.target.classList.contains("ln-w")) L.wmm = groupNumInput(ev.target);
+    else if (ev.target.classList.contains("ln-h")) L.hmm = groupNumInput(ev.target);
     else if (ev.target.classList.contains("ln-qty")) L.qty = ev.target.value;
-    else if (ev.target.classList.contains("ln-p")) L.price = ev.target.value;
+    else if (ev.target.classList.contains("ln-p")) L.price = groupNumInput(ev.target);
     else if (ev.target.classList.contains("ln-note")) L.note = ev.target.value;
     refreshLineSums(boxId, arr); onChange();
   });
@@ -2946,7 +2956,7 @@ function bindLines(boxId, arr, onChange){
       var row = it.closest(".ln-row"); var L = arr[+row.getAttribute("data-i")]; if (!L) return;
       L.name = it.getAttribute("data-name"); row.querySelector(".ln-name").value = L.name;
       var pr = +it.getAttribute("data-price") || 0;
-      if (pr){ L.price = pr; row.querySelector(".ln-p").value = pr; }
+      if (pr){ L.price = pr; row.querySelector(".ln-p").value = fmtC(pr); }
       if (arr === CREATE_LINES){
         var tk = typeIdFromName(L.name), tt = TYPES[tk];
         var imgEl2 = document.getElementById("f-img"), phEl2 = document.getElementById("f-imgph");
@@ -2985,7 +2995,7 @@ function bindOrderForm(){
   if (SESSION && !isAdmin()){ var fsLock = document.getElementById("f-seller"); if (fsLock){ fsLock.value = selDef; fsLock.disabled = true; } }
   calcOrder();
   ["f-depamt"].forEach(function(id){
-    document.getElementById(id).addEventListener("input", calcOrder);
+    document.getElementById(id).addEventListener("input", function(ev){ groupNumInput(ev.target); calcOrder(); });
   });
   attachCombo("f-cust-q", "f-cust-list", "f-cust", custComboItems, function(it){
     var hid = document.getElementById("f-cust"), q = document.getElementById("f-cust-q");
@@ -3029,7 +3039,7 @@ function bindOrderForm(){
     document.getElementById("f-mst").value = D.mst || "";
     if (D.seller) document.getElementById("f-seller").value = D.seller;
     document.getElementById("f-install").value = D.install || "";
-    document.getElementById("f-depamt").value = D.depamt || "";
+    document.getElementById("f-depamt").value = D.depamt ? fmtC(String(D.depamt).replace(/\D/g, "")) : "";
     CREATE_COLOR_IMG = D.colorImg || "";
     CREATE_LINES.length = 0;
     (D.lines || []).forEach(function(L){ CREATE_LINES.push({name:L.name || "", wmm:L.wmm || "", hmm:L.hmm || "", qty:L.qty || 1, price:L.price || "", note:L.note || ""}); });
@@ -3716,7 +3726,7 @@ document.addEventListener("click", function(ev){
       if (qTx){ custSel = "__new"; document.getElementById("f-cust").value = "__new"; }
     }
     if (!custSel){ toast("Vui lòng chọn khách hàng trước khi tạo đơn (hoặc gõ tên để thêm khách mới)."); return; }
-    var depAmt = Math.round(parseFloat(document.getElementById("f-depamt").value)||0); if (depAmt<0) depAmt=0; if (depAmt>r.total) depAmt=r.total; var dep = depAmt>0;
+    var depAmt = Math.round(numValOf(document.getElementById("f-depamt"))||0); if (depAmt<0) depAmt=0; if (depAmt>r.total) depAmt=r.total; var dep = depAmt>0;
     var installD = document.getElementById("f-install").value.trim();
     var noteD = "";
     var accName = r.accAmt>0 ? (r.acc.name + " × " + fmtN(r.accQty) + " " + r.acc.unit) : "";
