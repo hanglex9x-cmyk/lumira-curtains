@@ -1703,9 +1703,43 @@ function openDocPreview(o, kind){
 /* ================= KHÁCH HÀNG ================= */
 var CUST_SEL = {};
 function custOrderCount(id){ return DB.orders.filter(function(o){ return o.cust===id; }).length; }
+function customersExport(){
+  var selIds = Object.keys(CUST_SEL).filter(function(k){ return CUST_SEL[k]; });
+  var list = DB.customers.slice().sort(function(a, b){
+    var na = parseInt(String(a.id).replace(/\D/g, ""), 10) || 0;
+    var nb = parseInt(String(b.id).replace(/\D/g, ""), 10) || 0;
+    return nb - na;
+  });
+  if (selIds.length) list = list.filter(function(c){ return selIds.indexOf(c.id) >= 0; });
+  function q(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+  var lines = [["Mã khách","Tên khách hàng","Số điện thoại","Địa chỉ","CCCD","MST","Số đơn","Tổng giá trị đơn","Đã thu","Còn nợ","Đơn gần nhất","Ngày đơn gần nhất","Trạng thái đơn gần nhất","Người bán đơn gần nhất","Ghi chú"].map(q).join(",")];
+  list.forEach(function(c){
+    var os = DB.orders.filter(function(o){ return o.cust === c.id; });
+    var sum = os.reduce(function(x,o){ return x + (o.total || 0); }, 0);
+    var thu = os.reduce(function(x,o){ return x + (o.collected || 0); }, 0);
+    var debt = os.reduce(function(x,o){ return x + (o.status !== "Báo giá" ? debtOf(o) : 0); }, 0);
+    var last = os.slice().sort(function(a,b){
+      var na = parseInt(String(a.id).replace(/\D/g, ""), 10) || 0;
+      var nb = parseInt(String(b.id).replace(/\D/g, ""), 10) || 0;
+      return nb - na;
+    })[0];
+    lines.push([c.id, c.name, c.phone, c.addr, c.cccd || "", c.mst || "", os.length, sum, thu, debt,
+      last ? last.id : "", last ? (last.date || "") : "", last ? (last.status || "") : "", last ? (last.seller || "") : "", c.note || ""].map(q).join(","));
+  });
+  var now = new Date();
+  var stamp = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+  var blob = new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Danh-sach-khach-hang-" + stamp + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast("Đã xuất Excel " + list.length + " khách hàng" + (selIds.length ? " (các khách đã chọn)" : "") + " để phân bổ Telesale");
+}
 function viewCustomers(){
   var h = head("Khách hàng", DB.customers.length + " khách hàng — khách mới thêm hiển thị trên đầu danh sách.", true);
   h += '<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><button class="btn primary" data-act="cust-new">' + ICONS.plus + ' Thêm khách hàng</button>'
+    + '<button class="btn" data-act="cust-export" title="Kết xuất danh sách khách hàng ra file Excel để phân bổ cho Telesale. Có tick chọn khách thì xuất các khách đã chọn, không tick thì xuất tất cả.">⬇ Xuất Excel khách hàng</button>'
     + '<span id="cust-bulk" style="display:none;align-items:center;gap:9px;flex-wrap:wrap"><b class="small" id="cust-bulk-n"></b><button class="btn small danger" data-act="cust-del-sel">' + ICONS.trash + ' Xóa đã chọn</button><button class="btn small ghost" data-act="cust-unsel">Bỏ chọn</button></span></div>';
   h += '<div class="card tbl-wrap"><table class="tbl"><thead><tr><th style="width:38px"><input type="checkbox" id="cust-all" title="Chọn tất cả"></th><th>Khách hàng</th><th>Điện thoại</th><th>Địa chỉ</th><th class="r">Số đơn</th><th class="r">Tổng giá trị</th><th class="r">Còn nợ</th><th>Ghi chú</th><th></th></tr></thead><tbody>';
   DB.customers.slice().sort(function(a, b){
@@ -3359,6 +3393,7 @@ document.addEventListener("click", function(ev){
     });
   }
   else if (act==="cust-new"){ openModal(customerFormModal(null)); }
+  else if (act==="cust-export"){ customersExport(); }
   else if (act==="cust-edit"){ var ce = DB.customers.find(function(x){ return x.id===id; }); if (ce) openModal(customerFormModal(ce)); }
   else if (act==="cust-save"){
     var nm = document.getElementById("cu-name"), ph = document.getElementById("cu-phone"), ad = document.getElementById("cu-addr"),
