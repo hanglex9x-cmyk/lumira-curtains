@@ -2172,6 +2172,45 @@ function commissionData(mk){
   }).sort(function(a,b){ return b.total - a.total; });
   return {rows:rows, orphans:orphans};
 }
+function commissionOrdersModal(seller){
+  var now = new Date();
+  var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
+  var mk = COMMISSION_MONTH || curMK;
+  var byOrder = {};
+  (DB.receiptRows || []).forEach(function(r){
+    if (monthKeyOf(r.date) !== mk) return;
+    var o = orderById(r.order);
+    if (!o) return;
+    if ((o.seller || "Chưa ghi người bán") !== seller) return;
+    if (!byOrder[o.id]) byOrder[o.id] = {o:o, thuThang:0, phieu:[]};
+    byOrder[o.id].thuThang += r.amt;
+    byOrder[o.id].phieu.push(r);
+  });
+  var list = Object.keys(byOrder).map(function(k){ return byOrder[k]; })
+    .sort(function(a,b){ return b.thuThang - a.thuThang; });
+  var tot = list.reduce(function(x, it){ return x + it.thuThang; }, 0);
+  var nDone = list.filter(function(it){ return debtOf(it.o) <= 0; }).length;
+  var h = '<h3>Đơn của ' + esc(seller) + ' — tháng ' + mk.slice(5) + '/' + mk.slice(0,4) + '</h3>'
+    + '<p class="small muted" style="margin:4px 0 12px">' + list.length + ' đơn có phiếu thu trong tháng (' + nDone + ' đơn đã tất toán, còn nợ 0đ) · Tổng thực thu trong tháng: <b>' + fmt(tot) + '</b> — khớp doanh số tính hoa hồng.</p>';
+  if (!list.length) h += '<p class="muted">Không có đơn nào có phiếu thu trong tháng này.</p>';
+  else {
+    h += '<div class="tbl-wrap" style="max-height:55vh;overflow:auto"><table class="tbl"><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Đối tượng</th><th>Trạng thái</th><th class="r">Tổng đơn</th><th class="r">Thu trong tháng</th><th class="r">Còn nợ</th></tr></thead><tbody>';
+    list.forEach(function(it){
+      var o = it.o; var debt = debtOf(o);
+      var cust = (DB.customers || []).find(function(c){ return c.id === o.cust; });
+      h += '<tr><td><b data-act="order-detail" data-id="' + esc(o.id) + '" style="cursor:pointer;text-decoration:underline" title="Xem chi tiết đơn">' + esc(o.id) + '</b><div class="tiny muted">' + esc(o.date || "") + '</div></td>'
+        + '<td>' + esc(cust ? cust.name : (o.cust || "")) + '</td>'
+        + '<td>' + esc(o.segment || "Khách lẻ") + '</td>'
+        + '<td>' + esc(o.status || "") + (debt <= 0 ? ' <span class="tiny" style="color:#2E7D4F;font-weight:700">· Đã tất toán</span>' : '') + '</td>'
+        + '<td class="r num">' + fmt(o.total || 0) + '</td>'
+        + '<td class="r num"><b>' + fmt(it.thuThang) + '</b><div class="tiny muted">' + it.phieu.map(function(r){ return esc(r.date) + ': ' + fmt(r.amt); }).join('<br>') + '</div></td>'
+        + '<td class="r num">' + (debt > 0 ? '<span style="color:#C0392B">' + fmt(debt) + '</span>' : '0đ') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" data-act="close-modal">Đóng</button></div>';
+  openModal(h);
+}
 function viewCommission(){
   var now = new Date();
   var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
@@ -2190,7 +2229,7 @@ function viewCommission(){
   if (!data.rows.length) h += '<tr><td colspan="7" class="muted" style="padding:16px">Chưa có phiếu thu nào trong tháng này.</td></tr>';
   data.rows.forEach(function(s){
     function cell(amt, hh, rate){ return '<td class="r"><span class="num">' + fmt(amt) + '</span>' + (amt > 0 ? '<div class="tiny muted">' + rateStr(rate) + ' → <span class="num">' + fmt(hh) + '</span></div>' : '') + '</td>'; }
-    h += '<tr><td><b>' + esc(s.seller) + '</b><div class="tiny muted">Bậc: ' + esc(s.tier.label) + '</div></td>'
+    h += '<tr><td><b data-act="cm-orders" data-id="' + esc(s.seller) + '" style="cursor:pointer;color:var(--navy,#14467C);text-decoration:underline" title="Bấm để xem các đơn đã thu trong tháng">' + esc(s.seller) + '</b><div class="tiny muted">Bậc: ' + esc(s.tier.label) + ' · <span data-act="cm-orders" data-id="' + esc(s.seller) + '" style="cursor:pointer;text-decoration:underline">Xem đơn trong tháng ›</span></div></td>'
       + cell(s.daily, s.hhDaily, s.tier.rates.daily) + cell(s.tho, s.hhTho, s.tier.rates.tho) + cell(s.duan, s.hhDuan, s.tier.rates.duan) + cell(s.le, s.hhLe, s.tier.rates.le)
       + '<td class="r num"><b>' + fmt(s.total) + '</b></td><td class="r num"><b>' + fmt(s.hh) + '</b></td></tr>';
   });
@@ -2637,8 +2676,11 @@ var SCREENS = { home:viewHome, notifications:viewNotifications, orders:viewOrder
   production:viewProduction, progress:viewProgress, inventory:viewInventory, moves:viewMoves,
   lowstock:viewLowstock, installs:viewInstalls, finance:viewFinance, debts:viewDebts,
   staff:viewStaff, piece:viewPiece, catalog:viewCatalog, settings:viewSettings, misa:viewMisa, media:viewMedia, commission:viewCommission };
+var RENDER_LAST_SCREEN = null;
 function render(){
   if (SESSION && !isAdmin() && (state.screen==="commission" || state.screen==="settings")) state.screen = "orders";
+  var keepY = (RENDER_LAST_SCREEN === state.screen) ? (window.scrollY || window.pageYOffset || 0) : 0;
+  RENDER_LAST_SCREEN = state.screen;
   var v = document.getElementById("view");
   if (state.screen.indexOf("g-")===0){ v.innerHTML = viewGroup(state.screen); return; }
   var fn = SCREENS[state.screen] || viewHome;
@@ -2654,6 +2696,7 @@ function render(){
   if (state.screen==="debts"){ bindDebts(); }
   if (state.screen==="misa"){ bindMisa(); }
   freezeTables();
+  if (keepY > 0){ window.scrollTo(0, keepY); requestAnimationFrame(function(){ window.scrollTo(0, keepY); }); }
 }
 function freezeTables(){
   document.querySelectorAll("table.tbl, table.lt-tbl").forEach(function(t){
@@ -3161,6 +3204,7 @@ document.addEventListener("click", function(ev){
   }
   else if (act==="go"){ go(id); }
   else if (act==="kpi-sx"){ state.fStatus = "Đang sản xuất"; go("orders"); }
+  else if (act==="cm-orders"){ commissionOrdersModal(id); }
   else if (act==="close-modal"){ closeModal(); }
   else if (act==="logout"){ doLogout(); }
   else if (act==="changepass"){ openChangePass(); }
