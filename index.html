@@ -4672,7 +4672,7 @@ function viewBom(){
     + '<div class="fld" style="flex:2;min-width:200px"><label>Nguyên vật liệu (trong kho)</label><select class="inp" id="bom-new-nvl">' + nvlOpts + '</select></div>'
     + '<div class="fld" style="flex:1;min-width:120px"><label>Định mức / 1 m²</label><input class="inp" id="bom-new-dm" inputmode="decimal" placeholder="VD: 1,15"></div>'
     + '<button class="btn primary" data-act="bom-add">+ Thêm dòng</button></div>'
-    + '<p class="small muted" style="margin:8px 0 0">Ví dụ: rèm cầu vồng 1 m² hao 1,15 m vải + 1 bộ phụ kiện thì thêm 2 dòng cho cùng sản phẩm. NVL chưa có trong kho thì vào Tồn kho thêm trước, hoặc nhập hóa đơn đầu vào để tự tạo.</p></div>';
+    + '<p class="small muted" style="margin:8px 0 0">Ví dụ: rèm cầu vồng 1 m² hao 1,15 m vải + 1 bộ phụ kiện thì thêm 2 dòng cho cùng sản phẩm. NVL chưa có trong kho thì vào Tồn kho thêm trước, hoặc nhập hóa đơn đầu vào để tự tạo. Định mức thay đổi theo từng lô hàng (độ dày mỏng nguyên liệu đầu vào) — khi nhập kho, điền định mức mới của lô ngay trong form nhập hóa đơn, bảng này tự cập nhật theo lô mới nhất.</p></div>';
   if (!rows.length){
     h += '<div class="card"><p style="margin:0">Chưa có bảng định mức. Anh up file Excel định mức của xưởng lên, hoặc thêm từng dòng ở trên rồi bấm Lưu.</p></div>';
     return h;
@@ -4836,13 +4836,13 @@ function invFormHTML(){
     + '<div class="fld" style="flex:2;min-width:200px"><label>Nhà cung cấp</label><input class="inp" id="inv-ncc" placeholder="Tên đơn vị bán hàng"></div>'
     + '<div class="fld" style="flex:1;min-width:140px"><label>MST nhà cung cấp</label><input class="inp" id="inv-mst" placeholder="0101234567"></div>'
     + '<div class="fld" style="flex:1;min-width:150px"><label>Tổng tiền hóa đơn</label><input class="inp" id="inv-total" inputmode="numeric" placeholder="0"></div></div>'
-    + '<h4 style="margin:16px 0 8px">Dòng hàng nhập kho</h4><div id="inv-lines"></div>'
+    + '<h4 style="margin:16px 0 8px">Dòng hàng nhập kho</h4><p class="small muted" style="margin:0 0 8px">Cột <b>Định mức lô này</b>: định mức hao hụt thay đổi theo từng lô (độ dày mỏng nguyên liệu) nên điều chỉnh ngay khi nhập kho — điền số mới nếu lô này hao khác, để trống giữ nguyên. Số này chỉ dùng nội bộ kho, không hiển thị trên hóa đơn.</p><div id="inv-lines"></div>'
     + '<button class="btn small ghost" data-act="inv-add-line" style="margin-top:8px">+ Thêm dòng hàng</button>'
     + '<div style="display:flex;gap:9px;margin-top:16px"><button class="btn primary" data-act="inv-save">💾 Lưu hóa đơn + cộng tồn kho</button><button class="btn ghost" data-act="inv-cancel">Hủy</button></div>';
 }
 function invLinesHTML(){
   if (!INV_LINES.length) return '<p class="small muted" style="margin:0">Chưa có dòng hàng — chọn file hóa đơn để phần mềm tự đọc, hoặc bấm Thêm dòng hàng để nhập tay.</p>';
-  var h = '<table class="tbl"><thead><tr><th>Tên hàng</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th><th>Nhập vào kho</th><th></th></tr></thead><tbody>';
+  var h = '<table class="tbl"><thead><tr><th>Tên hàng</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th><th>Nhập vào kho</th><th>Định mức lô này /1m²</th><th></th></tr></thead><tbody>';
   INV_LINES.forEach(function(l, i){
     var opts = '<option value="">➕ Tạo NVL mới trong kho</option>' + (DB.stock||[]).map(function(s){
       return '<option value="' + esc(s.id) + '"' + (l.maHang === s.id ? ' selected' : '') + '>' + esc(s.name) + ' (tồn ' + fmtN(s.stock) + ' ' + esc(s.unit||"") + ')</option>';
@@ -4854,6 +4854,7 @@ function invLinesHTML(){
       + '<td><input class="inp" data-inv-f="gia" data-i="' + i + '" inputmode="numeric" value="' + (l.gia ? fmtN(l.gia) : "") + '" style="max-width:130px"></td>'
       + '<td class="num" id="inv-amt-' + i + '">' + fmt(Math.round(l.qty * l.gia)) + '</td>'
       + '<td><select class="inp" data-inv-f="maHang" data-i="' + i + '" style="max-width:200px">' + opts + '</select></td>'
+      + '<td><input class="inp" data-inv-f="dm" data-i="' + i + '" inputmode="decimal" placeholder="' + (bomCurrentFor(l) ? String(bomCurrentFor(l)).replace(".",",") : "giữ nguyên") + '" value="' + (l.dm ? String(l.dm).replace(".",",") : "") + '" style="max-width:110px" title="Định mức thay đổi theo lô hàng (độ dày mỏng nguyên liệu). Điền số mới nếu lô này hao khác, để trống giữ nguyên định mức hiện tại. Chỉ nội bộ kho, không hiển thị trên hóa đơn."></td>'
       + '<td><button class="btn small danger" data-act="inv-del-line" data-id="' + i + '">Xóa</button></td></tr>';
   });
   h += '</tbody></table>';
@@ -4865,6 +4866,12 @@ function invRenderLines(){
   var box = document.getElementById("inv-lines");
   if (box) box.innerHTML = invLinesHTML();
 }
+function bomCurrentFor(l){
+  var rows = (DB.bom||[]).filter(function(b){
+    return (l.maHang && b.MaHang === l.maHang) || fold(b.TenHang) === fold(l.ten);
+  });
+  return rows.length ? rows[0].DinhMuc : 0;
+}
 function invReadLinesFromDOM(){
   document.querySelectorAll("[data-inv-f]").forEach(function(el){
     var i = parseInt(el.getAttribute("data-i"), 10), f = el.getAttribute("data-inv-f");
@@ -4874,6 +4881,7 @@ function invReadLinesFromDOM(){
     else if (f === "qty") INV_LINES[i].qty = numVN(el.value);
     else if (f === "gia") INV_LINES[i].gia = numVN(el.value);
     else if (f === "maHang") INV_LINES[i].maHang = el.value;
+    else if (f === "dm") INV_LINES[i].dm = numVN(el.value);
   });
 }
 function invStatus(msg){
@@ -5125,13 +5133,13 @@ document.addEventListener("click", function(ev){
       : Promise.resolve();
     upload.then(function(){
       return apiPost("saveinvoicein", { invoice: inv, lines: lines.map(function(l){
-        return { MaHang:l.maHang, TenHang:l.ten.trim(), DonVi:l.donvi.trim(), SoLuong:l.qty, DonGia:l.gia };
+        return { MaHang:l.maHang, TenHang:l.ten.trim(), DonVi:l.donvi.trim(), SoLuong:l.qty, DonGia:l.gia, DinhMucMoi: l.dm || 0 };
       })});
     }).then(function(res){
       el.disabled = false; el.textContent = "💾 Lưu hóa đơn + cộng tồn kho";
       if (!apiOk(res, "lưu hóa đơn đầu vào")) return;
       go("invoicein");
-      toast("Đã lưu hóa đơn " + res.id + " — đã cộng tồn kho " + res.lines.length + " dòng: "
+      toast("Đã lưu hóa đơn " + res.id + (res.bomUpdated ? " — đã điều chỉnh định mức theo lô này cho " + res.bomUpdated + " dòng định mức" : "") + " — đã cộng tồn kho " + res.lines.length + " dòng: "
         + res.lines.map(function(l){ return l.TenHang + " +" + fmtN(l.SoLuong) + " " + (l.DonVi||"") + " (tồn " + fmtN(l.TonMoi) + ")"; }).join("; "));
       loadFromAPI(false, true);
     }).catch(function(){
