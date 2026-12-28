@@ -987,8 +987,16 @@ function viewNotifications(){
     var m = String(t || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     return m ? (Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1])) : 0;
   };
+  /* Cảnh báo không có ngày (tồn kho sắp hết) là việc cần xử lý ngay nên giữ trên cùng;
+     phần có ngày xếp mới nhất trước. */
   var alerts = items.filter(function(a){ return a.sec!=="don"; })
-    .sort(function(a, b){ return dateKey(b.time) - dateKey(a.time); });
+    .sort(function(a, b){
+      var ka = dateKey(a.time), kb = dateKey(b.time);
+      if (!ka && !kb) return 0;
+      if (!ka) return -1;
+      if (!kb) return 1;
+      return kb - ka;
+    });
   var orders = items.filter(function(a){ return a.sec==="don"; })
     .sort(function(a, b){ return dateKey(b.time) - dateKey(a.time); });
   var h = head("Thông báo", "Thông báo mới nhất hiển thị trên đầu — cảnh báo kho, sản xuất, lịch lắp và đơn hàng gần đây, bấm vào từng dòng để xem chi tiết.", true);
