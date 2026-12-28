@@ -983,9 +983,15 @@ function viewNotifications(){
       + '<div style="min-width:0;flex:1"><div class="nt">' + a.title + '</div><div class="nd">' + a.desc + '</div></div>'
       + (a.time ? '<span class="ntime">' + esc(a.time) + '</span>' : '') + '</div>';
   };
-  var alerts = items.filter(function(a){ return a.sec!=="don"; });
-  var orders = items.filter(function(a){ return a.sec==="don"; });
-  var h = head("Thông báo", "Cảnh báo kho, sản xuất, lịch lắp và đơn hàng gần đây — bấm vào từng dòng để xem chi tiết.", true);
+  var dateKey = function(t){
+    var m = String(t || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    return m ? (Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1])) : 0;
+  };
+  var alerts = items.filter(function(a){ return a.sec!=="don"; })
+    .sort(function(a, b){ return dateKey(b.time) - dateKey(a.time); });
+  var orders = items.filter(function(a){ return a.sec==="don"; })
+    .sort(function(a, b){ return dateKey(b.time) - dateKey(a.time); });
+  var h = head("Thông báo", "Thông báo mới nhất hiển thị trên đầu — cảnh báo kho, sản xuất, lịch lắp và đơn hàng gần đây, bấm vào từng dòng để xem chi tiết.", true);
   h += '<div class="notif-list"><div class="notif-sec">Cần chú ý</div>';
   h += alerts.length ? alerts.map(row).join('') : '<div class="notif-row"><div class="nd">Không có cảnh báo nào. Mọi thứ ổn!</div></div>';
   h += '<div class="notif-sec">Đơn hàng gần đây</div>';
