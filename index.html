@@ -1455,9 +1455,32 @@ function qrDataURL(text){
     return qr.createDataURL(6, 12);
   } catch(e){ return ""; }
 }
+var SHOW_QR_CK = true;
+try { SHOW_QR_CK = localStorage.getItem("lumira_qr_ck") !== "0"; } catch(e){}
+function qrToggleHTML(){
+  return '<label style="display:flex;align-items:center;gap:8px;margin:12px 0 0;font-weight:700;font-size:14px;cursor:pointer">'
+    + '<input type="checkbox" id="qr-ck-toggle"' + (SHOW_QR_CK ? " checked" : "")
+    + ' style="width:19px;height:19px;accent-color:#0B1F4D"/> Hiện mã QR chuyển khoản trên phiếu</label>';
+}
+document.addEventListener("change", function(ev){
+  if (!ev.target || ev.target.id !== "qr-ck-toggle") return;
+  SHOW_QR_CK = !!ev.target.checked;
+  try { localStorage.setItem("lumira_qr_ck", SHOW_QR_CK ? "1" : "0"); } catch(e){}
+  if (!DOCCTX || !DOCCTX.o) return;
+  var host = document.querySelector(".doc-zoom-host");
+  if (host && DOCCTX.kind !== "orderform"){
+    host.innerHTML = zoomWrapHTML(docHTML(DOCCTX.o, DOCCTX.kind));
+    initDocZoom(document);
+  }
+  var host2 = document.querySelector(".oform-zoom-host");
+  if (host2 && DOCCTX.kind === "orderform"){
+    host2.innerHTML = zoomWrapHTML(orderFormHTML(DOCCTX.o), 794);
+    initDocZoom(document);
+  }
+});
 function payQRImgHTML(amount, addInfo, size){
   amount = Math.round(Number(amount) || 0);
-  if (amount <= 0) return "";
+  if (!SHOW_QR_CK || amount <= 0) return "";
   var b = bankInfo();
   var img = qrDataURL(vietqrPayload(amount, addInfo));
   if (!img) img = "https://img.vietqr.io/image/" + b.bin + "-" + b.acc + "-compact2.png?amount=" + amount
@@ -1758,6 +1781,7 @@ function openDocPreview(o, kind){
   openModal('<h3>' + (isQ ? "Báo giá" : "Hóa đơn") + ' ' + o.id + ' — bản in khổ A5</h3>'
     + '<p class="sub" style="margin:0 0 12px">' + esc(o.custName) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> — kiểm tra nội dung bên dưới rồi in hoặc tải PDF.</p>'
     + '<div class="doc-zoom-host">' + zoomWrapHTML(docHTML(o, kind)) + '</div>'
+    + qrToggleHTML()
     + '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
     + '<button class="btn primary" data-act="doc-png-now">' + ICONS.file + ' Lưu ảnh gửi khách</button>'
     + '<button class="btn" data-act="doc-print-now">' + ICONS.print + ' In khổ A5</button>'
@@ -4314,7 +4338,8 @@ function openOrderFormPreview(o){
   DOCCTX = {o: o, kind: "orderform"};
   openModal('<h3>ĐƠN ĐẶT HÀNG ' + o.id + ' — khổ A4</h3>'
     + '<p class="sub" style="margin:0 0 12px">' + esc(o.custName) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> — kiểm tra nội dung bên dưới rồi in, tải PDF hoặc tải ảnh gửi khách.</p>'
-    + zoomWrapHTML(orderFormHTML(o), 794)
+    + '<div class="oform-zoom-host">' + zoomWrapHTML(orderFormHTML(o), 794) + '</div>'
+    + qrToggleHTML()
     + '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
     + '<button class="btn primary" data-act="oform-png-now">' + ICONS.file + ' Lưu ảnh gửi khách</button>'
     + '<button class="btn" data-act="oform-print-now">' + ICONS.print + ' In đơn A4</button>'
