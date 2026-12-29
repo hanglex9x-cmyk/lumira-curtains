@@ -1455,24 +1455,16 @@ function qrDataURL(text){
     return qr.createDataURL(6, 12);
   } catch(e){ return ""; }
 }
-function payQRBlockHTML(o, amount, addInfo, label){
+function payQRImgHTML(amount, addInfo, size){
   amount = Math.round(Number(amount) || 0);
   if (amount <= 0) return "";
   var b = bankInfo();
-  var payload = vietqrPayload(amount, addInfo);
-  var img = qrDataURL(payload);
+  var img = qrDataURL(vietqrPayload(amount, addInfo));
   if (!img) img = "https://img.vietqr.io/image/" + b.bin + "-" + b.acc + "-compact2.png?amount=" + amount
     + "&addInfo=" + encodeURIComponent(addInfo) + "&accountName=" + encodeURIComponent(b.name);
-  return '<div style="display:flex;gap:16px;align-items:center;border:1.5px solid #0B1F4D;border-radius:12px;padding:12px 16px;margin:14px 0;background:#F7F9FC">'
-    + '<img src="' + img + '" alt="QR thanh toán" style="width:132px;height:132px;flex:none;background:#fff"/>'
-    + '<div style="font-size:13.5px;line-height:1.65;color:#14213D">'
-    + '<div style="font-weight:800;font-size:15px;color:#0B1F4D">QUÉT MÃ QR ĐỂ THANH TOÁN</div>'
-    + '<div>' + esc(label) + ': <b style="font-size:16px">' + fmt(amount) + '</b></div>'
-    + '<div>Nội dung chuyển khoản: <b>' + esc(addInfo) + '</b></div>'
-    + '<div>' + esc(b.bank) + ' · STK <b>' + esc(b.acc) + '</b></div>'
-    + '<div>Chủ tài khoản: <b>' + esc(b.name) + '</b></div>'
-    + '<div style="color:#5A6B84">Quét bằng app ngân hàng — số tiền và nội dung đã điền sẵn, khách chỉ bấm xác nhận.</div>'
-    + '</div></div>';
+  size = size || 120;
+  return '<img src="' + img + '" alt="QR thanh toán" title="Quét QR thanh toán ' + fmt(amount) + ' — ' + esc(addInfo)
+    + '" style="width:' + size + 'px;height:' + size + 'px;flex:none;background:#fff"/>';
 }
 function docHTML(o, kind){
   var isQ = kind==="quote";
@@ -1513,7 +1505,11 @@ function docHTML(o, kind){
     h += '<tr><td>' + sttC + '</td><td><b>' + esc(C.name) + '</b></td><td class="r">—</td><td class="r">—</td><td class="r num">' + fmtQty2(Number(C.qty)||0).replace(/\.?0+$/,"") + ' ' + esc(C.unit || "") + '</td><td class="r num">' + fmtC(Number(C.price)||0) + '</td><td class="r num"><b>' + fmt(costAmt(C)) + '</b></td></tr>';
   });
   h += '</tbody></table>';
-  h += '<div class="doc-tot"><div class="doc-trow total"><span>Tổng cộng</span><span class="num">' + fmt(o.total) + '</span></div>';
+  var qrAmt = isQ ? dep : debt;
+  var qrInfo = isQ ? ("Dat coc don " + o.id) : ("Thanh toan hoa don " + o.id);
+  h += '<div style="display:flex;align-items:flex-start;gap:14px;margin-top:10px">'
+    + payQRImgHTML(qrAmt, qrInfo, 120)
+    + '<div class="doc-tot" style="margin-top:0"><div class="doc-trow total"><span>Tổng cộng</span><span class="num">' + fmt(o.total) + '</span></div>';
   if (isQ){
     h += '<div class="doc-trow"><span>Tiền đặt cọc</span><span class="num">' + (dep>0 ? fmt(dep) : "Theo thỏa thuận") + '</span></div>'
       + '<div class="doc-trow"><span>Còn lại khi lắp xong</span><span class="num">' + fmt(o.total - dep) + '</span></div>';
@@ -1521,13 +1517,8 @@ function docHTML(o, kind){
     h += '<div class="doc-trow"><span>Đã thanh toán</span><span class="num">' + fmt(o.collected) + '</span></div>'
       + '<div class="doc-trow"><span>Còn nợ</span><span class="num' + (debt>0 ? " debt" : "") + '">' + (debt>0 ? fmt(debt) : "Đã thu đủ") + '</span></div>';
   }
-  h += '</div>';
+  h += '</div></div>';
   h += '<p class="doc-words"><i>Bằng chữ: ' + esc(soTienBangChu(o.total)) + '.</i></p>';
-  if (isQ){
-    if (dep > 0) h += payQRBlockHTML(o, dep, "Dat coc don " + o.id, "Tiền đặt cọc");
-  } else if (debt > 0){
-    h += payQRBlockHTML(o, debt, "Thanh toan hoa don " + o.id, "Số tiền còn nợ");
-  }
   if (isQ) h += '<p class="doc-note">Báo giá đã gồm công đo, may và lắp đặt trong khu vực Hà Nội. Báo giá có giá trị trong 15 ngày kể từ ngày phát hành. Khách đặt cọc theo thỏa thuận để xưởng tiến hành sản xuất; phần còn lại thanh toán sau khi lắp đặt và nghiệm thu xong.</p>';
   if (o.note) h += '<p class="doc-note">Ghi chú đơn: ' + esc(o.note) + '</p>';
   h += '<div class="doc-sign"><div><b>Khách hàng</b><div class="doc-small">(Ký, ghi rõ họ tên)</div><div class="sign-space"></div></div><div><b>Lumira Curtains</b><div class="doc-small">(Ký, đóng dấu)</div><div class="sign-space"></div></div></div>';
@@ -4312,7 +4303,8 @@ function orderFormHTML(o){
     + '<tr><td colspan="7" class="of2-tot-lbl">TỔNG TIỀN:</td><td class="of2-tot-val num">' + fmtC(total) + '</td><td></td></tr>'
     + '</tbody></table>';
   h += vatBlockHTML(o);
-  h += payQRBlockHTML(o, Math.max(0, total - (Number(o.collected) || 0)), "Thanh toan hoa don " + o.id, "Số tiền còn nợ");
+  var qrA4 = payQRImgHTML(Math.max(0, total - (Number(o.collected) || 0)), "Thanh toan hoa don " + o.id, 120);
+  if (qrA4) h += '<div style="margin-top:12px">' + qrA4 + '</div>';
   h += '<div class="of2-foot"><div class="of2-notes"><b><i>Lưu ý:</i></b> <i>Đơn giá trên đã bao gồm VAT;</i><br/>- <i>Sản phẩm sản xuất tại xưởng rèm LUMIRA, theo đúng kích thước đặt hàng;</i><br/>- <i>Với các lý do lỗi do xưởng sản xuất. Sản phẩm sẽ được nhận và làm lại (miễn chi phí);</i><br/>- <i>Với các lý do lỗi không do RÈM LUMIRA - Chi phí phát sinh sẽ tính bổ sung.</i></div>'
     + '<div class="of2-sign"><div><i>' + dateTxt + '</i></div><div class="of2-signt">NHÂN VIÊN BÁN HÀNG</div><div class="of2-signspace"></div>' + (o.seller ? '<div style="font-weight:700">' + esc(String(o.seller).split(" — ")[0]) + '</div>' : '<div class="tiny muted">(Ký, ghi rõ họ tên)</div>') + '</div></div>';
   h += '</div>';
