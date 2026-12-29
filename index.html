@@ -1276,7 +1276,8 @@ function orderEditModal(o){
 function orderPrintModal(o){
   var h = '<h3>In đơn ' + o.id + ' — ' + esc(TYPES[o.type].name) + '</h3>';
   h += '<p class="sub" style="margin:0 0 12px">' + esc(cust(o.cust).name) + ' · Tổng cộng <b>' + fmt(o.total) + '</b> · Chọn in báo giá hoặc hóa đơn khổ A5, hoặc tải file PDF về máy.</p>';
-  h += '<div class="doc-bar">'
+  h += qrToggleHTML();
+  h += '<div class="doc-bar" style="margin-top:12px">'
     + '<span class="doc-grp"><span class="doc-grp-t">Đơn đặt hàng</span><button class="btn small primary" data-act="order-oform" data-mode="png" data-id="' + o.id + '">Ảnh</button><button class="btn small ghost" data-act="order-oform" data-mode="pdf" data-id="' + o.id + '">PDF</button><button class="btn small ghost" data-act="order-oform" data-mode="view" data-id="' + o.id + '">Xem</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Báo giá</span><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="order-doc" data-kind="quote" data-mode="png" data-id="' + o.id + '">Ảnh</button></span>'
     + '<span class="doc-grp"><span class="doc-grp-t">Hóa đơn</span><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="pdf" data-id="' + o.id + '">' + ICONS.file + ' PDF</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="print" data-id="' + o.id + '">' + ICONS.print + ' In A5</button><button class="btn small ghost" data-act="order-doc" data-kind="invoice" data-mode="png" data-id="' + o.id + '">Ảnh</button></span>'
