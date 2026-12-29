@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
       :root{
@@ -1417,6 +1418,62 @@ function orderDocOrder(o){
   return { id: o.id, custName: c.name, custPhone: c.phone, custAddr: c.addr, custMST: c.mst || "", type: o.type, w: o.w, h: o.h, qty: o.qty,
     area: o.area, acc: o.acc, accAmt: o.accAmt, total: o.total, donGia: o.donGia||0, collected: o.collected, date: o.date, install: o.install, note: o.note, color: o.color||"", colorImg: o.colorImg||"", lines: o.lines || [], costs: o.costs || [], segment: o.segment || "Khách lẻ", seller: o.seller || "", vatRate: o.vatRate || 0, valid: true };
 }
+/* ===== VietQR thanh toán: khách quét ra đúng số tiền + nội dung mặc định ===== */
+var BANK_DEFAULT = { bin:"970422", bank:"MB Bank", acc:"6803666888", name:"CONG TY TNHH GIAI PHAP 6S VIET NAM" };
+function bankInfo(){
+  var cfg = window.LUMIRA_CFG || {};
+  return {
+    bin: String(cfg.NganHangBIN || BANK_DEFAULT.bin),
+    bank: String(cfg.NganHang || BANK_DEFAULT.bank),
+    acc: String(cfg.SoTaiKhoan || BANK_DEFAULT.acc),
+    name: String(cfg.ChuTaiKhoan || BANK_DEFAULT.name)
+  };
+}
+function vietqrPayload(amount, addInfo){
+  var b = bankInfo();
+  function f(id, v){ v = String(v); return id + ("0" + v.length).slice(-2) + v; }
+  var merchant = f("00", "A000000727")
+    + f("01", f("00", b.bin) + f("01", b.acc))
+    + f("02", "QRIBFTTA");
+  var p = f("00", "01") + f("01", "12") + f("38", merchant)
+    + f("53", "704") + f("54", Math.round(amount)) + f("58", "VN")
+    + f("62", f("08", addInfo)) + "6304";
+  var crc = 0xFFFF;
+  for (var i = 0; i < p.length; i++){
+    crc ^= p.charCodeAt(i) << 8;
+    for (var j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+    crc &= 0xFFFF;
+  }
+  return p + ("000" + crc.toString(16).toUpperCase()).slice(-4);
+}
+function qrDataURL(text){
+  try {
+    if (typeof qrcode !== "function") return "";
+    var qr = qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    return qr.createDataURL(6, 12);
+  } catch(e){ return ""; }
+}
+function payQRBlockHTML(o, amount, addInfo, label){
+  amount = Math.round(Number(amount) || 0);
+  if (amount <= 0) return "";
+  var b = bankInfo();
+  var payload = vietqrPayload(amount, addInfo);
+  var img = qrDataURL(payload);
+  if (!img) img = "https://img.vietqr.io/image/" + b.bin + "-" + b.acc + "-compact2.png?amount=" + amount
+    + "&addInfo=" + encodeURIComponent(addInfo) + "&accountName=" + encodeURIComponent(b.name);
+  return '<div style="display:flex;gap:16px;align-items:center;border:1.5px solid #0B1F4D;border-radius:12px;padding:12px 16px;margin:14px 0;background:#F7F9FC">'
+    + '<img src="' + img + '" alt="QR thanh toán" style="width:132px;height:132px;flex:none;background:#fff"/>'
+    + '<div style="font-size:13.5px;line-height:1.65;color:#14213D">'
+    + '<div style="font-weight:800;font-size:15px;color:#0B1F4D">QUÉT MÃ QR ĐỂ THANH TOÁN</div>'
+    + '<div>' + esc(label) + ': <b style="font-size:16px">' + fmt(amount) + '</b></div>'
+    + '<div>Nội dung chuyển khoản: <b>' + esc(addInfo) + '</b></div>'
+    + '<div>' + esc(b.bank) + ' · STK <b>' + esc(b.acc) + '</b></div>'
+    + '<div>Chủ tài khoản: <b>' + esc(b.name) + '</b></div>'
+    + '<div style="color:#5A6B84">Quét bằng app ngân hàng — số tiền và nội dung đã điền sẵn, khách chỉ bấm xác nhận.</div>'
+    + '</div></div>';
+}
 function docHTML(o, kind){
   var isQ = kind==="quote";
   var t = TYPES[o.type] || {name:"", price:0};
@@ -1466,6 +1523,11 @@ function docHTML(o, kind){
   }
   h += '</div>';
   h += '<p class="doc-words"><i>Bằng chữ: ' + esc(soTienBangChu(o.total)) + '.</i></p>';
+  if (isQ){
+    if (dep > 0) h += payQRBlockHTML(o, dep, "Dat coc don " + o.id, "Tiền đặt cọc");
+  } else if (debt > 0){
+    h += payQRBlockHTML(o, debt, "Thanh toan hoa don " + o.id, "Số tiền còn nợ");
+  }
   if (isQ) h += '<p class="doc-note">Báo giá đã gồm công đo, may và lắp đặt trong khu vực Hà Nội. Báo giá có giá trị trong 15 ngày kể từ ngày phát hành. Khách đặt cọc theo thỏa thuận để xưởng tiến hành sản xuất; phần còn lại thanh toán sau khi lắp đặt và nghiệm thu xong.</p>';
   if (o.note) h += '<p class="doc-note">Ghi chú đơn: ' + esc(o.note) + '</p>';
   h += '<div class="doc-sign"><div><b>Khách hàng</b><div class="doc-small">(Ký, ghi rõ họ tên)</div><div class="sign-space"></div></div><div><b>Lumira Curtains</b><div class="doc-small">(Ký, đóng dấu)</div><div class="sign-space"></div></div></div>';
@@ -4250,6 +4312,7 @@ function orderFormHTML(o){
     + '<tr><td colspan="7" class="of2-tot-lbl">TỔNG TIỀN:</td><td class="of2-tot-val num">' + fmtC(total) + '</td><td></td></tr>'
     + '</tbody></table>';
   h += vatBlockHTML(o);
+  h += payQRBlockHTML(o, Math.max(0, total - (Number(o.collected) || 0)), "Thanh toan hoa don " + o.id, "Số tiền còn nợ");
   h += '<div class="of2-foot"><div class="of2-notes"><b><i>Lưu ý:</i></b> <i>Đơn giá trên đã bao gồm VAT;</i><br/>- <i>Sản phẩm sản xuất tại xưởng rèm LUMIRA, theo đúng kích thước đặt hàng;</i><br/>- <i>Với các lý do lỗi do xưởng sản xuất. Sản phẩm sẽ được nhận và làm lại (miễn chi phí);</i><br/>- <i>Với các lý do lỗi không do RÈM LUMIRA - Chi phí phát sinh sẽ tính bổ sung.</i></div>'
     + '<div class="of2-sign"><div><i>' + dateTxt + '</i></div><div class="of2-signt">NHÂN VIÊN BÁN HÀNG</div><div class="of2-signspace"></div>' + (o.seller ? '<div style="font-weight:700">' + esc(String(o.seller).split(" — ")[0]) + '</div>' : '<div class="tiny muted">(Ký, ghi rõ họ tên)</div>') + '</div></div>';
   h += '</div>';
