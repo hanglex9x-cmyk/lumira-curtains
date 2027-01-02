@@ -2319,95 +2319,92 @@ function commissionExport(){
   var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
   var mk = COMMISSION_MONTH || curMK;
   var data = commissionData(mk);
-  function q(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
-  var lines = [["Người bán","Số điện thoại","Vai trò","Đại lý","Thợ công trình","Dự án","Khách lẻ","Số đơn thu trong tháng","Đơn đã tất toán","Tổng thực thu","Bậc hoa hồng","Hoa hồng"].map(q).join(",")];
+  function HD(arr){ return arr.map(function(v){ return {v:v, cls:"hd"}; }); }
+  var rows = [[{v:"TỔNG HỢP HOA HỒNG BÁN HÀNG THÁNG " + mk.slice(5) + "/" + mk.slice(0,4), cls:"tt"}],
+    HD(["Người bán","Số điện thoại","Vai trò","Đại lý","Thợ công trình","Dự án","Khách lẻ","Số đơn thu trong tháng","Đơn đã tất toán","Tổng thực thu","Bậc hoa hồng","Hoa hồng"])];
   data.rows.forEach(function(r){
-    lines.push([r.seller, r.phone || "", r.role || "", r.daily, r.tho, r.duan, r.le, r.nOrders || 0, r.nDone || 0, r.total, r.tier.label, r.hh].map(q).join(","));
+    rows.push([r.seller, r.phone || "", r.role || "", M(r.daily), M(r.tho), M(r.duan), M(r.le), r.nOrders || 0, r.nDone || 0, M(r.total), r.tier.label, M(r.hh)]);
   });
-  var blob = new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "Hoa-hong-ban-hang-" + mk + ".csv";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  rows.push([{v:"TỔNG CỘNG", b:1}, {v:"",b:1}, {v:"",b:1},
+    M(data.rows.reduce(function(t,r){return t+r.daily;},0),1), M(data.rows.reduce(function(t,r){return t+r.tho;},0),1),
+    M(data.rows.reduce(function(t,r){return t+r.duan;},0),1), M(data.rows.reduce(function(t,r){return t+r.le;},0),1),
+    {v:data.rows.reduce(function(t,r){return t+(r.nOrders||0);},0), b:1},
+    {v:data.rows.reduce(function(t,r){return t+(r.nDone||0);},0), b:1},
+    M(data.rows.reduce(function(t,r){return t+r.total;},0),1), {v:"",b:1},
+    M(data.rows.reduce(function(t,r){return t+r.hh;},0),1)]);
+  exportExcelFile("Hoa-hong-ban-hang-" + mk + ".xls", "", rows);
   toast("Đã xuất Excel tổng hợp hoa hồng tháng " + mk.slice(5) + "/" + mk.slice(0,4) + " (" + data.rows.length + " người bán)");
 }
-/* Báo cáo cuối tháng theo saler: đơn làm trong tháng + đơn cũ có thu trong tháng
-   (để hoa hồng từng đơn cộng khớp tổng hoa hồng của saler). */
-function sellerMonthReport(mk){
-  var data = commissionData(mk);
-  var thuByOrder = {};
-  (DB.receiptRows || []).forEach(function(r){
-    if (monthKeyOf(r.date) !== mk) return;
-    thuByOrder[r.order] = (thuByOrder[r.order] || 0) + r.amt;
+/* Xuất Excel thật (.xls): số tiền có dấu phân cách nghìn/triệu, hàng TỔNG in đậm.
+   rows: mảng dòng, mỗi ô là giá trị thường hoặc {v, f:"money"|"num"|"pct", b:1} */
+function exportExcelFile(filename, title, rows){
+  function escX(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  var h = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8">'
+    + '<style>td{font-family:Calibri,Arial;font-size:11pt} .hd{font-weight:bold;background:#0B1F4D;color:#fff} .tt{font-weight:bold;font-size:13pt;color:#0B1F4D} .tot{font-weight:bold;background:#FFF3D6} .sub{font-weight:bold;background:#E8EDF5}</style></head><body><table border="1" cellspacing="0" cellpadding="4">';
+  rows.forEach(function(row){
+    if (!row || !row.length){ h += '<tr><td></td></tr>'; return; }
+    h += '<tr>';
+    row.forEach(function(c){
+      var cell = (c && typeof c === "object") ? c : {v:c};
+      var cls = cell.cls || (cell.b ? "tot" : "");
+      var fmt = cell.f === "money" || cell.f === "num" ? ' style="mso-number-format:\'#\,##0\'"'
+        : cell.f === "pct" ? ' style="mso-number-format:\'0.0\'"' : "";
+      h += '<td' + (cls ? ' class="' + cls + '"' : '') + fmt + '>' + escX(cell.v) + '</td>';
+    });
+    h += '</tr>';
   });
-  return data.rows.map(function(row){
-    var orders = (DB.orders || []).filter(function(o){
-      return (o.seller || "Chưa ghi người bán") === row.seller
-        && (monthKeyOf(o.date) === mk || thuByOrder[o.id] > 0);
-    }).map(function(o){
-      var thu = thuByOrder[o.id] || 0;
-      var key = SEG_TIER[o.segment || "Khách lẻ"] || "le";
-      var rate = row.tier.rates[key] || 0;
-      return { o:o, thuThang:thu, rate:rate, hh:Math.round(thu * rate / 100),
-               isNew: monthKeyOf(o.date) === mk, status: o.fulfill || o.status || "" };
-    }).sort(function(a, b){ return String(a.o.id).localeCompare(String(b.o.id)); });
-    var newOrders = orders.filter(function(x){ return x.isNew; });
-    function cnt(list){ return list.length; }
-    return {
-      seller: row.seller, tier: row.tier, total: row.total, hh: row.hh, orders: orders,
-      nNew: cnt(newOrders),
-      nDoing: cnt(newOrders.filter(function(x){ return ["Chờ xuất kho","Đã giao hàng","Đã lắp đặt","Đã thanh toán"].indexOf(x.status) < 0; })),
-      nWaitShip: cnt(newOrders.filter(function(x){ return x.status === "Chờ xuất kho"; })),
-      nDelivered: cnt(newOrders.filter(function(x){ return x.status === "Đã giao hàng" || x.status === "Đã lắp đặt"; })),
-      nPaid: cnt(newOrders.filter(function(x){ return x.status === "Đã thanh toán" || debtOf(x.o) <= 0; })),
-      nUnpaid: cnt(newOrders.filter(function(x){ return debtOf(x.o) > 0; })),
-      sumNew: newOrders.reduce(function(t, x){ return t + (x.o.total || 0); }, 0),
-      debtNew: newOrders.reduce(function(t, x){ return t + debtOf(x.o); }, 0)
-    };
-  });
+  h += '</table></body></html>';
+  var blob = new Blob(["\ufeff" + h], {type:"application/vnd.ms-excel;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
 }
+function M(v, b){ return {v: Math.round(Number(v) || 0), f:"money", b: b ? 1 : 0}; }
 function sellerReportExport(detail){
   var now = new Date();
   var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
   var mk = COMMISSION_MONTH || curMK;
   var rep = sellerMonthReport(mk);
-  function q(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
-  var lines = [];
+  var rows = [];
+  function HD(arr){ return arr.map(function(v){ return {v:v, cls:"hd"}; }); }
   if (!detail){
-    lines.push(["BÁO CÁO TỔNG HỢP SALER THÁNG " + mk.slice(5) + "/" + mk.slice(0,4)].map(q).join(","));
-    lines.push(["Saler","Đơn làm trong tháng","Đang làm","Chờ xuất kho","Đã giao/lắp","Đã thanh toán","Chưa thanh toán","Tổng giá trị đơn trong tháng","Còn nợ đơn trong tháng","Thu trong tháng","Bậc hoa hồng","Tổng hoa hồng"].map(q).join(","));
+    rows.push([{v:"BÁO CÁO TỔNG HỢP SALER THÁNG " + mk.slice(5) + "/" + mk.slice(0,4), cls:"tt"}]);
+    rows.push(HD(["Saler","Đơn làm trong tháng","Đang làm","Chờ xuất kho","Đã giao/lắp","Đã thanh toán","Chưa thanh toán","Tổng giá trị đơn trong tháng","Còn nợ đơn trong tháng","Thu trong tháng","Bậc hoa hồng","Tổng hoa hồng"]));
     rep.forEach(function(r){
-      lines.push([r.seller, r.nNew, r.nDoing, r.nWaitShip, r.nDelivered, r.nPaid, r.nUnpaid, r.sumNew, r.debtNew, r.total, r.tier.label, r.hh].map(q).join(","));
+      rows.push([r.seller, r.nNew, r.nDoing, r.nWaitShip, r.nDelivered, r.nPaid, r.nUnpaid, M(r.sumNew), M(r.debtNew), M(r.total), r.tier.label, M(r.hh)]);
     });
-    lines.push(["TỔNG CỘNG",
-      rep.reduce(function(t,r){return t+r.nNew;},0), rep.reduce(function(t,r){return t+r.nDoing;},0),
-      rep.reduce(function(t,r){return t+r.nWaitShip;},0), rep.reduce(function(t,r){return t+r.nDelivered;},0),
-      rep.reduce(function(t,r){return t+r.nPaid;},0), rep.reduce(function(t,r){return t+r.nUnpaid;},0),
-      rep.reduce(function(t,r){return t+r.sumNew;},0), rep.reduce(function(t,r){return t+r.debtNew;},0),
-      rep.reduce(function(t,r){return t+r.total;},0), "",
-      rep.reduce(function(t,r){return t+r.hh;},0)].map(q).join(","));
+    rows.push([{v:"TỔNG CỘNG", b:1},
+      {v:rep.reduce(function(t,r){return t+r.nNew;},0), b:1}, {v:rep.reduce(function(t,r){return t+r.nDoing;},0), b:1},
+      {v:rep.reduce(function(t,r){return t+r.nWaitShip;},0), b:1}, {v:rep.reduce(function(t,r){return t+r.nDelivered;},0), b:1},
+      {v:rep.reduce(function(t,r){return t+r.nPaid;},0), b:1}, {v:rep.reduce(function(t,r){return t+r.nUnpaid;},0), b:1},
+      M(rep.reduce(function(t,r){return t+r.sumNew;},0),1), M(rep.reduce(function(t,r){return t+r.debtNew;},0),1),
+      M(rep.reduce(function(t,r){return t+r.total;},0),1), {v:"", b:1},
+      M(rep.reduce(function(t,r){return t+r.hh;},0),1)]);
   } else {
-    lines.push(["BÁO CÁO CHI TIẾT TỪNG SALER THÁNG " + mk.slice(5) + "/" + mk.slice(0,4)].map(q).join(","));
+    rows.push([{v:"BÁO CÁO CHI TIẾT TỪNG SALER THÁNG " + mk.slice(5) + "/" + mk.slice(0,4), cls:"tt"}]);
     rep.forEach(function(r){
-      lines.push([]);
-      lines.push([r.seller + " — Bậc: " + r.tier.label].map(q).join(","));
-      lines.push(["Mã đơn","Ngày tạo","Khách hàng","Đối tượng","Tổng đơn","Đã thu","Còn nợ","Trạng thái","Thu trong tháng","% hoa hồng","Hoa hồng đơn","Ghi chú"].map(q).join(","));
+      rows.push([]);
+      rows.push([{v:r.seller + " — Bậc: " + r.tier.label, cls:"sub"}]);
+      rows.push(HD(["Mã đơn","Ngày tạo","Khách hàng","Đối tượng","Tổng đơn","Đã thu","Còn nợ","Trạng thái","Thu trong tháng","% hoa hồng","Hoa hồng đơn","Ghi chú"]));
       r.orders.forEach(function(x){
-        lines.push([x.o.id, x.o.date || "", x.o.custName || "", x.o.segment || "Khách lẻ", x.o.total || 0,
-          x.o.collected || 0, debtOf(x.o), x.status, x.thuThang, x.rate, x.hh,
-          x.isNew ? "" : "Đơn tháng trước, thu tháng này"].map(q).join(","));
+        rows.push([x.o.id, x.o.date || "", x.o.custName || "", x.o.segment || "Khách lẻ", M(x.o.total),
+          M(x.o.collected), M(debtOf(x.o)), x.status, M(x.thuThang), {v:x.rate, f:"pct"}, M(x.hh),
+          x.isNew ? "" : "Đơn tháng trước, thu tháng này"]);
       });
-      lines.push(["TỔNG " + r.seller, "", "", "", r.sumNew, "", r.debtNew,
-        r.nNew + " đơn trong tháng", r.total, "", r.hh, ""].map(q).join(","));
+      rows.push([{v:"TỔNG " + r.seller, b:1}, {v:"",b:1}, {v:"",b:1}, {v:"",b:1}, M(r.sumNew,1),
+        {v:"",b:1}, M(r.debtNew,1), {v:r.nNew + " đơn trong tháng", b:1}, M(r.total,1), {v:"",b:1}, M(r.hh,1), {v:"",b:1}]);
     });
+    rows.push([]);
+    rows.push([{v:"TỔNG CỘNG TẤT CẢ SALER", b:1}, {v:"",b:1}, {v:"",b:1}, {v:"",b:1},
+      M(rep.reduce(function(t,r){return t+r.sumNew;},0),1), {v:"",b:1},
+      M(rep.reduce(function(t,r){return t+r.debtNew;},0),1),
+      {v:rep.reduce(function(t,r){return t+r.nNew;},0) + " đơn trong tháng", b:1},
+      M(rep.reduce(function(t,r){return t+r.total;},0),1), {v:"",b:1},
+      M(rep.reduce(function(t,r){return t+r.hh;},0),1), {v:"",b:1}]);
   }
-  var blob = new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = (detail ? "Bao-cao-chi-tiet-saler-" : "Bao-cao-tong-hop-saler-") + mk + ".csv";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  exportExcelFile((detail ? "Bao-cao-chi-tiet-saler-" : "Bao-cao-tong-hop-saler-") + mk + ".xls", "", rows);
   toast("Đã xuất Excel " + (detail ? "chi tiết từng saler" : "tổng hợp saler") + " tháng " + mk.slice(5) + "/" + mk.slice(0,4));
 }
 function sellerMonthModal(seller){
