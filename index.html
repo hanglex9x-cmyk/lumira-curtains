@@ -2332,6 +2332,116 @@ function commissionExport(){
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
   toast("Đã xuất Excel tổng hợp hoa hồng tháng " + mk.slice(5) + "/" + mk.slice(0,4) + " (" + data.rows.length + " người bán)");
 }
+/* Báo cáo cuối tháng theo saler: đơn làm trong tháng + đơn cũ có thu trong tháng
+   (để hoa hồng từng đơn cộng khớp tổng hoa hồng của saler). */
+function sellerMonthReport(mk){
+  var data = commissionData(mk);
+  var thuByOrder = {};
+  (DB.receiptRows || []).forEach(function(r){
+    if (monthKeyOf(r.date) !== mk) return;
+    thuByOrder[r.order] = (thuByOrder[r.order] || 0) + r.amt;
+  });
+  return data.rows.map(function(row){
+    var orders = (DB.orders || []).filter(function(o){
+      return (o.seller || "Chưa ghi người bán") === row.seller
+        && (monthKeyOf(o.date) === mk || thuByOrder[o.id] > 0);
+    }).map(function(o){
+      var thu = thuByOrder[o.id] || 0;
+      var key = SEG_TIER[o.segment || "Khách lẻ"] || "le";
+      var rate = row.tier.rates[key] || 0;
+      return { o:o, thuThang:thu, rate:rate, hh:Math.round(thu * rate / 100),
+               isNew: monthKeyOf(o.date) === mk, status: o.fulfill || o.status || "" };
+    }).sort(function(a, b){ return String(a.o.id).localeCompare(String(b.o.id)); });
+    var newOrders = orders.filter(function(x){ return x.isNew; });
+    function cnt(list){ return list.length; }
+    return {
+      seller: row.seller, tier: row.tier, total: row.total, hh: row.hh, orders: orders,
+      nNew: cnt(newOrders),
+      nDoing: cnt(newOrders.filter(function(x){ return ["Chờ xuất kho","Đã giao hàng","Đã lắp đặt","Đã thanh toán"].indexOf(x.status) < 0; })),
+      nWaitShip: cnt(newOrders.filter(function(x){ return x.status === "Chờ xuất kho"; })),
+      nDelivered: cnt(newOrders.filter(function(x){ return x.status === "Đã giao hàng" || x.status === "Đã lắp đặt"; })),
+      nPaid: cnt(newOrders.filter(function(x){ return x.status === "Đã thanh toán" || debtOf(x.o) <= 0; })),
+      nUnpaid: cnt(newOrders.filter(function(x){ return debtOf(x.o) > 0; })),
+      sumNew: newOrders.reduce(function(t, x){ return t + (x.o.total || 0); }, 0),
+      debtNew: newOrders.reduce(function(t, x){ return t + debtOf(x.o); }, 0)
+    };
+  });
+}
+function sellerReportExport(detail){
+  var now = new Date();
+  var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
+  var mk = COMMISSION_MONTH || curMK;
+  var rep = sellerMonthReport(mk);
+  function q(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+  var lines = [];
+  if (!detail){
+    lines.push(["BÁO CÁO TỔNG HỢP SALER THÁNG " + mk.slice(5) + "/" + mk.slice(0,4)].map(q).join(","));
+    lines.push(["Saler","Đơn làm trong tháng","Đang làm","Chờ xuất kho","Đã giao/lắp","Đã thanh toán","Chưa thanh toán","Tổng giá trị đơn trong tháng","Còn nợ đơn trong tháng","Thu trong tháng","Bậc hoa hồng","Tổng hoa hồng"].map(q).join(","));
+    rep.forEach(function(r){
+      lines.push([r.seller, r.nNew, r.nDoing, r.nWaitShip, r.nDelivered, r.nPaid, r.nUnpaid, r.sumNew, r.debtNew, r.total, r.tier.label, r.hh].map(q).join(","));
+    });
+    lines.push(["TỔNG CỘNG",
+      rep.reduce(function(t,r){return t+r.nNew;},0), rep.reduce(function(t,r){return t+r.nDoing;},0),
+      rep.reduce(function(t,r){return t+r.nWaitShip;},0), rep.reduce(function(t,r){return t+r.nDelivered;},0),
+      rep.reduce(function(t,r){return t+r.nPaid;},0), rep.reduce(function(t,r){return t+r.nUnpaid;},0),
+      rep.reduce(function(t,r){return t+r.sumNew;},0), rep.reduce(function(t,r){return t+r.debtNew;},0),
+      rep.reduce(function(t,r){return t+r.total;},0), "",
+      rep.reduce(function(t,r){return t+r.hh;},0)].map(q).join(","));
+  } else {
+    lines.push(["BÁO CÁO CHI TIẾT TỪNG SALER THÁNG " + mk.slice(5) + "/" + mk.slice(0,4)].map(q).join(","));
+    rep.forEach(function(r){
+      lines.push([]);
+      lines.push([r.seller + " — Bậc: " + r.tier.label].map(q).join(","));
+      lines.push(["Mã đơn","Ngày tạo","Khách hàng","Đối tượng","Tổng đơn","Đã thu","Còn nợ","Trạng thái","Thu trong tháng","% hoa hồng","Hoa hồng đơn","Ghi chú"].map(q).join(","));
+      r.orders.forEach(function(x){
+        lines.push([x.o.id, x.o.date || "", x.o.custName || "", x.o.segment || "Khách lẻ", x.o.total || 0,
+          x.o.collected || 0, debtOf(x.o), x.status, x.thuThang, x.rate, x.hh,
+          x.isNew ? "" : "Đơn tháng trước, thu tháng này"].map(q).join(","));
+      });
+      lines.push(["TỔNG " + r.seller, "", "", "", r.sumNew, "", r.debtNew,
+        r.nNew + " đơn trong tháng", r.total, "", r.hh, ""].map(q).join(","));
+    });
+  }
+  var blob = new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (detail ? "Bao-cao-chi-tiet-saler-" : "Bao-cao-tong-hop-saler-") + mk + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast("Đã xuất Excel " + (detail ? "chi tiết từng saler" : "tổng hợp saler") + " tháng " + mk.slice(5) + "/" + mk.slice(0,4));
+}
+function sellerMonthModal(seller){
+  var now = new Date();
+  var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
+  var mk = COMMISSION_MONTH || curMK;
+  var r = sellerMonthReport(mk).filter(function(x){ return x.seller === seller; })[0];
+  if (!r){ toast("Không tìm thấy saler trong tháng này."); return; }
+  var h = '<h3>Báo cáo tháng ' + mk.slice(5) + '/' + mk.slice(0,4) + ' — ' + esc(r.seller) + '</h3>'
+    + '<p class="sub" style="margin:0 0 12px">' + r.nNew + ' đơn làm trong tháng · Đang làm ' + r.nDoing
+    + ' · Chờ xuất kho ' + r.nWaitShip + ' · Đã giao/lắp ' + r.nDelivered
+    + ' · Đã thanh toán ' + r.nPaid + ' · Chưa thanh toán ' + r.nUnpaid
+    + '<br/>Thu trong tháng <b>' + fmt(r.total) + '</b> · Bậc ' + esc(r.tier.label)
+    + ' · Tổng hoa hồng <b>' + fmt(r.hh) + '</b></p>'
+    + '<div class="tbl-wrap" style="max-height:55vh;overflow:auto"><table class="tbl"><thead><tr>'
+    + '<th>Đơn</th><th>Khách</th><th>Trạng thái</th><th class="r">Tổng đơn</th><th class="r">Còn nợ</th><th class="r">Thu tháng</th><th class="r">Hoa hồng</th>'
+    + '</tr></thead><tbody>';
+  if (!r.orders.length) h += '<tr><td colspan="7" class="muted" style="padding:14px">Tháng này saler chưa có đơn nào.</td></tr>';
+  r.orders.forEach(function(x){
+    h += '<tr><td><b data-act="order-detail" data-id="' + esc(x.o.id) + '" style="cursor:pointer;color:var(--navy,#14467C);text-decoration:underline">' + esc(x.o.id) + '</b>'
+      + '<div class="tiny muted">' + esc(x.o.date || "") + (x.isNew ? "" : " · đơn tháng trước") + '</div></td>'
+      + '<td>' + esc(x.o.custName || "") + '<div class="tiny muted">' + esc(x.o.segment || "Khách lẻ") + '</div></td>'
+      + '<td>' + esc(x.status) + (debtOf(x.o) > 0 ? '<div class="tiny" style="color:#B3261E">Chưa thanh toán đủ</div>' : '<div class="tiny" style="color:#1E7A34">Đã tất toán</div>') + '</td>'
+      + '<td class="r num">' + fmt(x.o.total) + '</td>'
+      + '<td class="r num">' + fmt(debtOf(x.o)) + '</td>'
+      + '<td class="r num">' + fmt(x.thuThang) + '</td>'
+      + '<td class="r num"><b>' + fmt(x.hh) + '</b>' + (x.thuThang > 0 ? '<div class="tiny muted">' + rateStr(x.rate) + '</div>' : '') + '</td></tr>';
+  });
+  h += '</tbody></table></div>'
+    + '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
+    + '<button class="btn" data-act="cm-detail-export">⬇ Xuất Excel chi tiết từng saler</button>'
+    + '<button class="btn ghost" data-act="close-modal">Đóng</button></div>';
+  openModal(h);
+}
 function commissionOrdersModal(seller){
   var now = new Date();
   var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
@@ -2397,6 +2507,31 @@ function viewCommission(){
   });
   h += '</tbody></table></div>';
   if (data.orphans) h += '<p class="tiny muted" style="margin-top:8px">Có ' + data.orphans + ' phiếu thu trong tháng không tìm thấy đơn tương ứng (đơn đã xóa) — không tính vào hoa hồng.</p>';
+  var srep = sellerMonthReport(mk);
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 10px">'
+    + '<h3 style="margin:0">Báo cáo cuối tháng theo saler — tháng ' + mk.slice(5) + '/' + mk.slice(0,4) + '</h3>'
+    + '<div style="display:flex;gap:9px;flex-wrap:wrap">'
+    + '<button class="btn" data-act="cm-report-export">⬇ Excel tổng hợp nhiều saler</button>'
+    + '<button class="btn" data-act="cm-detail-export">⬇ Excel chi tiết từng saler</button></div></div>'
+    + '<p class="tiny muted" style="margin:0 0 10px">Đơn làm trong tháng tính theo ngày tạo đơn. Bấm tên saler để xem báo cáo riêng: từng đơn, trạng thái, thu trong tháng và hoa hồng từng đơn. Đơn tháng trước có thu trong tháng này vẫn hiện trong báo cáo riêng để hoa hồng khớp tổng.</p>'
+    + '<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Saler</th><th class="r">Đơn trong tháng</th><th class="r">Đang làm</th><th class="r">Chờ xuất kho</th><th class="r">Đã giao/lắp</th><th class="r">Đã thanh toán</th><th class="r">Chưa thanh toán</th><th class="r">Tổng giá trị đơn</th><th class="r">Thu trong tháng</th><th class="r">Hoa hồng</th></tr></thead><tbody>';
+  srep.forEach(function(r){
+    h += '<tr><td><b data-act="cm-seller-report" data-id="' + esc(r.seller) + '" style="cursor:pointer;color:var(--navy,#14467C);text-decoration:underline" title="Bấm để xem báo cáo riêng của saler">' + esc(r.seller) + '</b></td>'
+      + '<td class="r num"><b>' + r.nNew + '</b></td><td class="r num">' + r.nDoing + '</td><td class="r num">' + r.nWaitShip + '</td>'
+      + '<td class="r num">' + r.nDelivered + '</td><td class="r num">' + r.nPaid + '</td><td class="r num">' + r.nUnpaid + '</td>'
+      + '<td class="r num">' + fmt(r.sumNew) + '</td><td class="r num">' + fmt(r.total) + '</td><td class="r num"><b>' + fmt(r.hh) + '</b></td></tr>';
+  });
+  h += '<tr style="font-weight:800"><td>Tổng cộng</td>'
+    + '<td class="r num">' + srep.reduce(function(t,r){return t+r.nNew;},0) + '</td>'
+    + '<td class="r num">' + srep.reduce(function(t,r){return t+r.nDoing;},0) + '</td>'
+    + '<td class="r num">' + srep.reduce(function(t,r){return t+r.nWaitShip;},0) + '</td>'
+    + '<td class="r num">' + srep.reduce(function(t,r){return t+r.nDelivered;},0) + '</td>'
+    + '<td class="r num">' + srep.reduce(function(t,r){return t+r.nPaid;},0) + '</td>'
+    + '<td class="r num">' + srep.reduce(function(t,r){return t+r.nUnpaid;},0) + '</td>'
+    + '<td class="r num">' + fmt(srep.reduce(function(t,r){return t+r.sumNew;},0)) + '</td>'
+    + '<td class="r num">' + fmt(srep.reduce(function(t,r){return t+r.total;},0)) + '</td>'
+    + '<td class="r num">' + fmt(srep.reduce(function(t,r){return t+r.hh;},0)) + '</td></tr>';
+  h += '</tbody></table></div>';
   h += '<div class="card card-pad" style="margin-top:16px"><h3>Bảng bậc hoa hồng theo tổng doanh số tháng</h3><div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tổng doanh số tháng</th><th class="r">Đại lý</th><th class="r">Thợ công trình</th><th class="r">Dự án</th><th class="r">Khách lẻ</th></tr></thead><tbody>'
     + HH_TIERS.map(function(t){ return '<tr><td>' + esc(t.label) + '</td><td class="r">' + rateStr(t.rates.daily) + '</td><td class="r">' + rateStr(t.rates.tho) + '</td><td class="r">' + rateStr(t.rates.duan) + '</td><td class="r">' + rateStr(t.rates.le) + '</td></tr>'; }).join("")
     + '</tbody></table></div><p class="tiny muted" style="margin-top:10px">Doanh số tính hoa hồng là doanh số thực thu (theo ngày phiếu thu), chưa gồm VAT. Hoa hồng tính trên toàn bộ doanh số của từng nhóm khi tổng doanh số tháng đạt từ 25.000.000đ, đối soát và quyết toán hằng tháng.</p></div>';
@@ -3403,6 +3538,9 @@ document.addEventListener("click", function(ev){
   else if (act==="kpi-sx"){ state.fStatus = "Đang sản xuất"; go("orders"); }
   else if (act==="cm-orders"){ commissionOrdersModal(id); }
   else if (act==="cm-export"){ commissionExport(); }
+  else if (act==="cm-report-export"){ sellerReportExport(false); }
+  else if (act==="cm-detail-export"){ sellerReportExport(true); }
+  else if (act==="cm-seller-report"){ sellerMonthModal(id); }
   else if (act==="close-modal"){ closeModal(); }
   else if (act==="logout"){ doLogout(); }
   else if (act==="changepass"){ openChangePass(); }
