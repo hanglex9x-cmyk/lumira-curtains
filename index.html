@@ -2500,7 +2500,7 @@ function viewCommission(){
   if (!data.rows.length) h += '<tr><td colspan="8" class="muted" style="padding:16px">Chưa có phiếu thu nào trong tháng này.</td></tr>';
   data.rows.forEach(function(s){
     function cell(amt, hh, rate){ return '<td class="r"><span class="num">' + fmt(amt) + '</span>' + (amt > 0 ? '<div class="tiny muted">' + rateStr(rate) + ' → <span class="num">' + fmt(hh) + '</span></div>' : '') + '</td>'; }
-    h += '<tr><td><b data-act="cm-orders" data-id="' + esc(s.seller) + '" style="cursor:pointer;color:var(--navy,#14467C);text-decoration:underline" title="Bấm để xem các đơn đã thu trong tháng">' + esc(s.seller) + '</b><div class="tiny muted">Bậc: ' + esc(s.tier.label) + ' · <span data-act="cm-orders" data-id="' + esc(s.seller) + '" style="cursor:pointer;text-decoration:underline">Xem đơn trong tháng ›</span></div></td>'
+    h += '<tr><td><b data-act="cm-orders" data-id="' + esc(s.seller) + '" style="cursor:pointer;color:var(--navy,#14467C);text-decoration:underline" title="Bấm để xem báo cáo tháng của saler: mọi đơn trong tháng, kể cả đơn chưa thu tiền/còn công nợ">' + esc(s.seller) + '</b><div class="tiny muted">Bậc: ' + esc(s.tier.label) + ' · <span data-act="cm-orders" data-id="' + esc(s.seller) + '" style="cursor:pointer;text-decoration:underline">Xem đơn trong tháng ›</span></div></td>'
       + cell(s.daily, s.hhDaily, s.tier.rates.daily) + cell(s.tho, s.hhTho, s.tier.rates.tho) + cell(s.duan, s.hhDuan, s.tier.rates.duan) + cell(s.le, s.hhLe, s.tier.rates.le)
       + '<td class="r"><span class="num">' + (s.nOrders || 0) + ' đơn</span>' + (s.nOrders ? '<div class="tiny muted">' + (s.nDone || 0) + ' đã tất toán</div>' : '') + '</td>'
       + '<td class="r num"><b>' + fmt(s.total) + '</b></td><td class="r num"><b>' + fmt(s.hh) + '</b></td></tr>';
@@ -3536,7 +3536,7 @@ document.addEventListener("click", function(ev){
   }
   else if (act==="go"){ go(id); }
   else if (act==="kpi-sx"){ state.fStatus = "Đang sản xuất"; go("orders"); }
-  else if (act==="cm-orders"){ commissionOrdersModal(id); }
+  else if (act==="cm-orders"){ sellerMonthModal(id); }
   else if (act==="cm-export"){ commissionExport(); }
   else if (act==="cm-report-export"){ sellerReportExport(false); }
   else if (act==="cm-detail-export"){ sellerReportExport(true); }
