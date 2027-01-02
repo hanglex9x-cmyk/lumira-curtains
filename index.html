@@ -3168,10 +3168,24 @@ function bindLines(boxId, arr, onChange){
     var file = ev.target.files && ev.target.files[0]; if (!file) return;
     compressLineImg(file, function(out){
       if (!out) return;
-      var others = arr.reduce(function(s, x){ return s + (x !== L && x.img ? x.img.length : 0); }, 0);
-      if (others + out.length > 44000){ toast("Ảnh mẫu các dòng cộng lại quá nặng — xóa bớt ảnh dòng khác hoặc chọn ảnh nhẹ hơn giúp em."); return; }
-      L.img = out; renderLines(boxId, arr); onChange();
-      toast("Đã gắn ảnh mẫu cho dòng \"" + (L.name || "sản phẩm") + "\" — ảnh sẽ hiện trong phiếu đơn.");
+      function totalImg(){ return arr.reduce(function(s, x){ return s + (x !== L && x.img ? x.img.length : 0); }, 0); }
+      function finish(){
+        if (totalImg() + out.length > 44000){ toast("Ảnh mẫu các dòng cộng lại quá nặng — xóa bớt ảnh dòng khác hoặc chọn ảnh nhẹ hơn giúp em."); return; }
+        L.img = out; renderLines(boxId, arr); onChange();
+        toast("Đã gắn ảnh mẫu cho dòng \"" + (L.name || "sản phẩm") + "\" — ảnh sẽ hiện trong phiếu đơn.");
+      }
+      if (totalImg() + out.length <= 44000){ finish(); return; }
+      /* Ảnh cũ gắn từ bản trước còn nặng: nén lại toàn bộ ảnh cũ rồi thử lại,
+         khách không phải xóa gắn lại từng ảnh. */
+      var heavy = arr.filter(function(x){ return x !== L && x.img && x.img.length > 7000; });
+      if (!heavy.length){ finish(); return; }
+      var left = heavy.length;
+      heavy.forEach(function(x){
+        recompressDataURL(x.img, function(small){
+          if (small && small.length < x.img.length) x.img = small;
+          if (--left === 0) finish();
+        });
+      });
     });
   });
   box.addEventListener("focusin", function(ev){ if (ev.target.classList.contains("ln-name")) showLineSuggest(ev.target.closest(".ln-row")); });
@@ -4170,13 +4184,34 @@ function compressLineImg(file, cb){
       cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
       return cv.toDataURL("image/jpeg", q);
     }
-    var out = shot(420, 0.68);
-    if (out.length > 20000) out = shot(340, 0.6);
-    if (out.length > 16000) out = shot(280, 0.55);
+    /* Nén mạnh: mỗi ảnh mẫu chỉ ~5-6k ký tự để 6-8 dòng cùng có ảnh vẫn vừa ô Sheet.
+       Ảnh trên phiếu hiện nhỏ nên 240-300px vẫn nét. */
+    var out = shot(340, 0.6);
+    if (out.length > 9000) out = shot(290, 0.55);
+    if (out.length > 7000) out = shot(240, 0.5);
+    if (out.length > 6000) out = shot(200, 0.45);
     cb(out);
   };
   img.onerror = function(){ URL.revokeObjectURL(url); toast("Không đọc được file ảnh mẫu."); cb(""); };
   img.src = url;
+}
+function recompressDataURL(dataUrl, cb){
+  var img = new Image();
+  img.onload = function(){
+    function shot(dim, q){
+      var sc = Math.min(1, dim/Math.max(img.width||1, img.height||1));
+      var cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(img.width*sc)); cv.height = Math.max(1, Math.round(img.height*sc));
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL("image/jpeg", q);
+    }
+    var out = shot(290, 0.55);
+    if (out.length > 7000) out = shot(240, 0.5);
+    if (out.length > 6000) out = shot(200, 0.45);
+    cb(out);
+  };
+  img.onerror = function(){ cb(""); };
+  img.src = dataUrl;
 }
 function compressColorImg(file, cb){
   var url = URL.createObjectURL(file);
