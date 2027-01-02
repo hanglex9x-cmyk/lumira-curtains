@@ -2750,9 +2750,10 @@ function viewStaff(){
   var salers = DB.staff.filter(function(x){ return /bán hàng|Quản trị/i.test(x.role || ""); });
   var workers = DB.staff.filter(function(x){ return !/bán hàng|Quản trị/i.test(x.role || ""); });
   var now = new Date();
-  var mk = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
+  var curMK = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2);
+  var mk = COMMISSION_MONTH || curMK;
   var cm = {};
-  try { commissionData(mk).rows.forEach(function(r){ cm[r.seller] = r; }); } catch(e){}
+  try { sellerMonthReport(mk).forEach(function(r){ cm[r.seller] = r; }); } catch(e){}
   function card(x, isSaler){
     var label = x.name + " — " + x.phone;
     var r = cm[label];
@@ -2761,9 +2762,18 @@ function viewStaff(){
       + '<p class="small" style="margin:8px 0 0"><span class="muted">Điện thoại / tài khoản:</span> <span class="num">' + esc(x.phone) + '</span>'
       + (x.pay ? '<br/><span class="muted">Hình thức trả:</span> <b>' + esc(x.pay) + '</b>' : '') + '</p>';
     if (isSaler){
-      h += '<p class="small" style="margin:8px 0 0"><span class="muted">Doanh số thực thu tháng ' + mk.slice(5) + '/' + mk.slice(0,4) + ':</span> <b class="num">' + fmt(r ? r.total : 0) + '</b>'
-        + '<br/><span class="muted">Hoa hồng tháng:</span> <b class="num">' + fmt(r ? r.hh : 0) + '</b> <span class="muted">· ' + (r ? (r.nOrders || 0) : 0) + ' đơn thu, ' + (r ? (r.nDone || 0) : 0) + ' đã tất toán</span></p>'
-        + '<button class="btn small" style="margin-top:10px" data-act="cm-orders" data-id="' + esc(label) + '">Xem đơn trong tháng ›</button>';
+      function stat(lbl, val, sub){
+        return '<div style="background:var(--accent-soft);border-radius:10px;padding:8px 10px">'
+          + '<div class="tiny muted">' + lbl + '</div><b class="num">' + val + '</b>'
+          + (sub ? '<div class="tiny muted">' + sub + '</div>' : '') + '</div>';
+      }
+      h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
+        + stat("Tổng doanh số tháng " + mk.slice(5) + "/" + mk.slice(0,4), fmt(r ? r.total : 0), "thực thu trong tháng")
+        + stat("Tổng đơn", (r ? r.nNew : 0) + " đơn", r ? ("Đang làm " + r.nDoing + " · Chờ xuất kho " + r.nWaitShip + " · Đã giao/lắp " + r.nDelivered) : "")
+        + stat("Công nợ", fmt(r ? r.debtNew : 0), r ? (r.nUnpaid + " đơn chưa thanh toán · " + r.nPaid + " đã thanh toán") : "")
+        + stat("Hoa hồng", fmt(r ? r.hh : 0), r ? ("Bậc: " + esc(r.tier.label)) : "")
+        + '</div>'
+        + '<button class="btn small" style="margin-top:10px" data-act="cm-orders" data-id="' + esc(label) + '">Xem báo cáo tháng ›</button>';
     }
     h += '<div class="fld" style="margin:12px 0 0"><label>Bậc lương cứng (26 công/tháng)</label><select class="sel staff-bac" data-id="' + x.id + '">'
       + '<option value="0"' + (!x.bac ? ' selected' : '') + '>Chưa xếp bậc</option>'
@@ -2774,6 +2784,8 @@ function viewStaff(){
     return h;
   }
   var h = head("Nhân sự", "Tổng " + DB.staff.length + " nhân sự đã kê khai cấp tài khoản: " + salers.length + " kênh bán hàng (saler) + " + workers.length + " nhân sự xưởng. Danh sách saler tại đây là cùng một dữ liệu với mục Hoa hồng bán hàng.", true);
+  h += '<div class="card card-pad" style="margin-bottom:16px"><div class="fld" style="max-width:260px;margin:0"><label>Tháng xem số liệu saler</label><input class="inp" type="month" id="staff-month" value="' + mk + '"/></div>'
+    + '<p class="tiny muted" style="margin:8px 0 0">Tổng doanh số, tổng đơn, công nợ và hoa hồng của từng saler theo tháng đã chọn — cùng số liệu với mục Hoa hồng bán hàng.</p></div>';
   h += '<h3 style="margin:4px 0 12px">Kênh bán hàng — Saler (' + salers.length + ' tài khoản)</h3>';
   h += '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">';
   salers.forEach(function(x){ h += card(x, true); });
@@ -2785,6 +2797,8 @@ function viewStaff(){
   return h;
 }
 function bindStaff(){
+  var sm = document.getElementById("staff-month");
+  if (sm) sm.addEventListener("change", function(){ COMMISSION_MONTH = sm.value; render(); });
   document.querySelectorAll(".staff-bac").forEach(function(sel){
     sel.addEventListener("change", function(){
       var s = DB.staff.find(function(x){ return x.id === sel.getAttribute("data-id"); });
